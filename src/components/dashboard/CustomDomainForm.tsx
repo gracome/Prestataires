@@ -17,10 +17,12 @@ const EMPTY: ActionState = { status: "idle" };
 
 export function CustomDomainForm({
   domain,
-  platformHost,
+  apexIp,
+  cnameTarget,
 }: {
   domain: string | null;
-  platformHost: string;
+  apexIp: string;
+  cnameTarget: string;
 }) {
   const [state, action, pending] = useActionState(setCustomDomainAction, EMPTY);
 
@@ -72,14 +74,18 @@ export function CustomDomainForm({
           </p>
           <ul style={{ margin: 0, paddingLeft: "1.1rem", display: "grid", gap: ".3rem" }}>
             <li style={item}>
-              <code>CNAME</code>, nom <code>www</code>, valeur{" "}
-              <code>{platformHost}</code>
+              <code>A</code>, nom <code>@</code>, valeur <code>{apexIp}</code>
             </li>
             <li style={item}>
-              <code>CNAME</code> ou <code>ALIAS</code>, nom <code>@</code>,
-              valeur <code>{platformHost}</code>
+              <code>CNAME</code>, nom <code>www</code>, valeur{" "}
+              <code>{cnameTarget}</code>
             </li>
           </ul>
+          <p style={{ ...muted, marginTop: ".5rem" }}>
+            Si votre registrar a déjà un enregistrement <code>A</code> ou{" "}
+            <code>AAAA</code> sur <code>@</code>, supprimez-le avant de créer
+            celui-ci.
+          </p>
           <p style={{ ...muted, marginTop: ".5rem" }}>
             La propagation prend de quelques minutes à quelques heures. Le
             certificat de sécurité est émis automatiquement ensuite.

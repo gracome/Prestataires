@@ -17,6 +17,21 @@ const schema = z.object({
   /** Public origin used to build absolute links in emails. */
   APP_URL: z.string().url().default("http://localhost:3000"),
 
+  /**
+   * What a provider has to create at her registrar to point her own domain
+   * here. The two records are shown to her in the settings, so a wrong value
+   * is a support call, not a bug report: she types it, waits, and nothing
+   * happens.
+   *
+   * The defaults are what Vercel documents for a project on its platform: an
+   * A record at the apex, because the DNS protocol forbids a CNAME there, and
+   * a CNAME for www. The CNAME target is issued per project, so the exact one
+   * is on the domain screen of the hosting dashboard and belongs in the
+   * environment rather than in the source.
+   */
+  DNS_APEX_IP: z.string().default("76.76.21.21"),
+  DNS_CNAME_TARGET: z.string().default("cname.vercel-dns.com"),
+
   /** 32-byte key, hex or base64, used for AES-256-GCM at-rest encryption. */
   ENCRYPTION_KEY: z.string().min(32),
 

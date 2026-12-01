@@ -147,7 +147,8 @@ export default async function ParametresPage({
         >
           <CustomDomainForm
             domain={provider.customDomain}
-            platformHost={new URL(appUrl("/")).host}
+            apexIp={env().DNS_APEX_IP}
+            cnameTarget={env().DNS_CNAME_TARGET}
           />
         </Section>
       ) : null}
