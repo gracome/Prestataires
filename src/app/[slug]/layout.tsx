@@ -12,6 +12,8 @@ import { SiteFooter } from "@/components/public/SiteFooter";
 import { SiteTabBar, type TabItem } from "@/components/public/SiteTabBar";
 import { WhatsAppButton } from "@/components/public/WhatsAppButton";
 import { siteUrl } from "@/lib/providers/site-url";
+import { siteBasePath } from "@/lib/providers/site-base";
+import { siteHref } from "@/lib/providers/site-href";
 
 type Params = { slug: string };
 
@@ -70,6 +72,9 @@ export default async function ProviderSiteLayout({
   const { slug } = await params;
   const site = await getPublicSiteOrNotFound(slug);
 
+  // "" on her own domain, "/{slug}" on the platform, so every link below is
+  // written once and lands right on both.
+  const base = await siteBasePath(site);
   const settings = site.siteSettings;
   const bookingEnabled =
     bookingSubscribed(site) &&
@@ -81,39 +86,39 @@ export default async function ProviderSiteLayout({
   // The remaining entries stay as anchors on the home page.
   const nav: NavItem[] = [
     settings?.showServices !== false && site.services.length > 0
-      ? { href: `/${site.slug}/prestations`, label: "Prestations" }
+      ? { href: siteHref(base, "/prestations"), label: "Prestations" }
       : null,
     settings?.showRealisations !== false && site.galleryImages.length > 0
-      ? { href: `/${site.slug}/realisations`, label: "Réalisations" }
+      ? { href: siteHref(base, "/realisations"), label: "Réalisations" }
       : null,
     settings?.showAbout !== false
-      ? { href: `/${site.slug}#a-propos`, label: "À propos" }
+      ? { href: siteHref(base, "#a-propos"), label: "À propos" }
       : null,
     settings?.showHours !== false
-      ? { href: `/${site.slug}#horaires`, label: "Horaires" }
+      ? { href: siteHref(base, "#horaires"), label: "Horaires" }
       : null,
     settings?.showFaq !== false && site.faqItems.length > 0
-      ? { href: `/${site.slug}#faq`, label: "FAQ" }
+      ? { href: siteHref(base, "#faq"), label: "FAQ" }
       : null,
     settings?.showContact !== false
-      ? { href: `/${site.slug}#contact`, label: "Contact" }
+      ? { href: siteHref(base, "#contact"), label: "Contact" }
       : null,
   ].filter((item): item is NavItem => item !== null);
 
   // The phone's bottom bar: the places worth a thumb, booking in the middle.
   const tabs: TabItem[] = [
-    { href: `/${site.slug}`, label: "Accueil", icon: "home" as const },
+    { href: siteHref(base), label: "Accueil", icon: "home" as const },
     settings?.showServices !== false && site.services.length > 0
-      ? { href: `/${site.slug}/prestations`, label: "Prestations", icon: "services" as const }
+      ? { href: siteHref(base, "/prestations"), label: "Prestations", icon: "services" as const }
       : null,
     bookingEnabled
-      ? { href: `/${site.slug}/reservation`, label: "Réserver", icon: "booking" as const }
+      ? { href: siteHref(base, "/reservation"), label: "Réserver", icon: "booking" as const }
       : null,
     settings?.showRealisations !== false && site.galleryImages.length > 0
-      ? { href: `/${site.slug}/realisations`, label: "Réalisations", icon: "gallery" as const }
+      ? { href: siteHref(base, "/realisations"), label: "Réalisations", icon: "gallery" as const }
       : null,
     settings?.showContact !== false
-      ? { href: `/${site.slug}#contact`, label: "Contact", icon: "contact" as const }
+      ? { href: siteHref(base, "#contact"), label: "Contact", icon: "contact" as const }
       : null,
   ].filter((item): item is TabItem => item !== null);
 
@@ -143,17 +148,17 @@ export default async function ProviderSiteLayout({
       <SiteHeader
         businessName={site.businessName}
         logoUrl={site.logoUrl}
-        homeHref={`/${site.slug}`}
-        bookingHref={`/${site.slug}/reservation`}
+        homeHref={siteHref(base)}
+        bookingHref={siteHref(base, "/reservation")}
         nav={nav}
         bookingEnabled={bookingEnabled}
       />
 
       <main id="contenu" className="site-main">{children}</main>
 
-      <SiteFooter site={site} />
+      <SiteFooter site={site} base={base} />
 
-      <SiteTabBar items={tabs} homeHref={`/${site.slug}`} />
+      <SiteTabBar items={tabs} homeHref={siteHref(base)} />
 
       {whatsapp ? <WhatsAppButton href={whatsapp} /> : null}
     </div>

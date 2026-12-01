@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { siteHref } from "@/lib/providers/site-href";
 
 /**
  * A prestation, told by its photograph.
@@ -28,17 +29,17 @@ export type ServiceCardData = {
 
 export function ServiceCard({
   service,
-  providerSlug,
+  base,
   index,
 }: {
   service: ServiceCardData;
-  providerSlug: string;
+  base: string;
   /** Position in the list, drawn large and faint over the photograph. */
   index?: number;
   /** Kept for call-site compatibility; the card always leads to the detail. */
   bookingOpen?: boolean;
 }) {
-  const detailHref = `/${providerSlug}/prestations/${service.slug}`;
+  const detailHref = siteHref(base, `/prestations/${service.slug}`);
 
   return (
     <article className="photo-card">

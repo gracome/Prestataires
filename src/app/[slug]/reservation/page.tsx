@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { siteBasePath } from "@/lib/providers/site-base";
+import { siteHref } from "@/lib/providers/site-href";
 import Link from "next/link";
 import { getPublicSiteOrNotFound, bookingSubscribed } from "@/lib/providers/public-site";
 import { BookingFlow, type FlowService } from "@/components/booking/BookingFlow";
@@ -34,6 +36,7 @@ export default async function BookingPage({
   const { slug } = await params;
   const { service: requestedService } = await searchParams;
   const site = await getPublicSiteOrNotFound(slug);
+  const base = await siteBasePath(site);
 
   const bookingOpen =
     bookingSubscribed(site) &&
@@ -52,7 +55,7 @@ export default async function BookingPage({
           La prise de rendez-vous en ligne est momentanément fermée. Contactez
           directement {site.businessName} pour convenir d&apos;un créneau.
         </p>
-        <Link href={`/${site.slug}#contact`} className="btn btn-primary">
+        <Link href={siteHref(base, "#contact")} className="btn btn-primary">
           Voir les moyens de contact
         </Link>
       </div>

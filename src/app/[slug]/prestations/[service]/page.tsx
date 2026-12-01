@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { siteBasePath } from "@/lib/providers/site-base";
+import { siteHref } from "@/lib/providers/site-href";
 import Link from "next/link";
 import {
   getPublicSite,
@@ -56,6 +58,7 @@ export default async function ServiceDetailPage({
   const { slug, service: serviceSlug } = await params;
   const site = await getPublicSiteOrNotFound(slug);
   const service = await getServiceOrNotFound(site, serviceSlug);
+  const base = await siteBasePath(site);
 
   const showPrices = site.siteSettings?.showPricing !== false;
   const quoteOnly = service.priceType === "QUOTE_ONLY";
@@ -85,13 +88,13 @@ export default async function ServiceDetailPage({
         className="container"
         style={{ paddingBlock: "1.25rem .5rem", fontSize: ".85rem", color: "var(--brand-muted)" }}
       >
-        <Link href={`/${site.slug}`} style={crumbStyle}>
+        <Link href={siteHref(base)} style={crumbStyle}>
           Accueil
         </Link>
         <span aria-hidden="true" style={{ margin: "0 .4rem" }}>
           ›
         </span>
-        <Link href={`/${site.slug}/prestations`} style={crumbStyle}>
+        <Link href={siteHref(base, "/prestations")} style={crumbStyle}>
           Prestations
         </Link>
         <span aria-hidden="true" style={{ margin: "0 .4rem" }}>
@@ -176,13 +179,13 @@ export default async function ServiceDetailPage({
             <div style={{ display: "flex", gap: ".6rem", flexWrap: "wrap" }}>
               {bookingOpen ? (
                 <Link
-                  href={`/${site.slug}/reservation?service=${service.slug}`}
+                  href={siteHref(base, `/reservation?service=${service.slug}`)}
                   className="btn btn-primary"
                 >
                   Réserver cette prestation
                 </Link>
               ) : quoteOnly ? (
-                <Link href={`/${site.slug}/devis?service=${service.slug}`} className="btn btn-primary">
+                <Link href={siteHref(base, `/devis?service=${service.slug}`)} className="btn btn-primary">
                   Demander un devis
                 </Link>
               ) : null}
@@ -433,20 +436,20 @@ export default async function ServiceDetailPage({
 
           {bookingOpen ? (
             <Link
-              href={`/${site.slug}/reservation?service=${service.slug}`}
+              href={siteHref(base, `/reservation?service=${service.slug}`)}
               className="btn btn-primary"
             >
               Choisir mon créneau
             </Link>
           ) : quoteOnly ? (
-            <Link href={`/${site.slug}/devis?service=${service.slug}`} className="btn btn-primary">
+            <Link href={siteHref(base, `/devis?service=${service.slug}`)} className="btn btn-primary">
               Demander un devis
             </Link>
           ) : null}
         </div>
 
         <p style={{ marginTop: "2rem" }}>
-          <Link href={`/${site.slug}/prestations`} style={{ fontSize: ".9rem" }}>
+          <Link href={siteHref(base, "/prestations")} style={{ fontSize: ".9rem" }}>
             ← Voir toutes les prestations
           </Link>
         </p>

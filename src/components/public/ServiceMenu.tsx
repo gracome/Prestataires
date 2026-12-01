@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { siteHref } from "@/lib/providers/site-href";
 import type { ServiceCardData } from "./ServiceCard";
 
 /**
@@ -12,17 +13,17 @@ import type { ServiceCardData } from "./ServiceCard";
  */
 export function ServiceMenu({
   services,
-  providerSlug,
+  base,
   bookingOpen,
 }: {
   services: ServiceCardData[];
-  providerSlug: string;
+  base: string;
   bookingOpen: boolean;
 }) {
   return (
     <ul className="service-menu">
       {services.map((service) => {
-        const detailHref = `/${providerSlug}/prestations/${service.slug}`;
+        const detailHref = siteHref(base, `/prestations/${service.slug}`);
         return (
           <li key={service.slug} className="service-menu-row">
             <Link href={detailHref} className="service-menu-main">
@@ -46,7 +47,7 @@ export function ServiceMenu({
               <span className="service-menu-price">{service.priceLabel}</span>
               {bookingOpen && !service.quoteOnly ? (
                 <Link
-                  href={`/${providerSlug}/reservation?service=${service.slug}`}
+                  href={siteHref(base, `/reservation?service=${service.slug}`)}
                   className="btn btn-primary service-menu-book"
                 >
                   Réserver

@@ -20,7 +20,11 @@ const RESERVED_PREFIXES = [
   "/login",
   "/logout",
   "/onboarding",
-  "/reservation",
+  // The trailing slash matters. /reservation/{token} is one customer's own
+  // booking page, which belongs to no provider's site and stays on the
+  // platform. /reservation with nothing after it is her booking form, and on
+  // her domain that is exactly where "Réserver" now points.
+  "/reservation/",
   "/_next",
   "/favicon.ico",
 ];

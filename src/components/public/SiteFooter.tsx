@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { PublicSite } from "@/lib/providers/public-site";
 import { telLink, whatsappLink } from "@/lib/providers/public-site";
 import { PRODUCT } from "@/lib/marketing/product";
+import { siteHref } from "@/lib/providers/site-href";
 
 /**
  * The foot of a provider's site, as a dark block that curves up over the page.
@@ -27,7 +28,7 @@ const SOCIAL_LABELS: Record<string, string> = {
   website: "Site web",
 };
 
-export function SiteFooter({ site }: { site: PublicSite }) {
+export function SiteFooter({ site, base }: { site: PublicSite; base: string }) {
   const whatsapp = whatsappLink(site);
   const tel = telLink(site.phone);
   const year = new Date().getFullYear();
@@ -44,7 +45,7 @@ export function SiteFooter({ site }: { site: PublicSite }) {
             <p className="site-foot-name">{site.businessName}</p>
             {site.tagline ? <p className="site-foot-lead">{site.tagline}</p> : null}
 
-            <Link href={`/${site.slug}/reservation`} className="btn site-foot-cta">
+            <Link href={siteHref(base, "/reservation")} className="btn site-foot-cta">
               Prendre rendez-vous →
             </Link>
           </div>

@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { siteBasePath } from "@/lib/providers/site-base";
+import { siteHref } from "@/lib/providers/site-href";
 import Link from "next/link";
 import {
   getPublicSite,
@@ -43,6 +45,7 @@ export default async function ServicesCataloguePage({
 }) {
   const { slug } = await params;
   const site = await getPublicSiteOrNotFound(slug);
+  const base = await siteBasePath(site);
 
   const showPrices = site.siteSettings?.showPricing !== false;
   const bookingOpen =
@@ -93,7 +96,7 @@ export default async function ServicesCataloguePage({
             {families.map((family) => (
               <li key={family.slug}>
                 <FamilyCard
-                  href={`/${site.slug}/prestations/categorie/${family.slug}`}
+                  href={siteHref(base, `/prestations/categorie/${family.slug}`)}
                   name={family.name}
                   description={family.description}
                   imageUrl={family.imageUrl}
@@ -109,7 +112,7 @@ export default async function ServicesCataloguePage({
           </ul>
         ) : (
           <ServiceMenu
-            providerSlug={site.slug}
+            base={base}
             bookingOpen={bookingOpen}
             services={site.services.map((service) =>
               toServiceCard(service, {
@@ -139,11 +142,11 @@ export default async function ServicesCataloguePage({
           </p>
           <div style={{ display: "flex", gap: ".6rem", flexWrap: "wrap" }}>
             {site.siteSettings?.showQuoteRequest ? (
-              <Link href={`/${site.slug}/devis`} className="btn btn-primary">
+              <Link href={siteHref(base, "/devis")} className="btn btn-primary">
                 Demander un devis
               </Link>
             ) : null}
-            <Link href={`/${site.slug}#contact`} className="btn btn-secondary">
+            <Link href={siteHref(base, "#contact")} className="btn btn-secondary">
               Nous contacter
             </Link>
           </div>

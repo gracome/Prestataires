@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { siteHref } from "@/lib/providers/site-href";
 
 /**
  * The portfolio (cahier des charges section 4, "montrer ses réalisations").
@@ -22,11 +23,11 @@ export type PortfolioItem = {
 export function PortfolioGrid({
   items,
   categories,
-  providerSlug,
+  base,
 }: {
   items: PortfolioItem[];
   categories: string[];
-  providerSlug: string;
+  base: string;
 }) {
   const [filter, setFilter] = useState<string | null>(null);
   const [openIndex, setOpenIndex] = useState<number | null>(null);
@@ -255,7 +256,7 @@ export function PortfolioGrid({
               {opened.item.caption ? <p style={{ margin: 0, fontWeight: 600 }}>{opened.item.caption}</p> : null}
               {opened.item.serviceSlug ? (
                 <a
-                  href={`/${providerSlug}/prestations/${opened.item.serviceSlug}`}
+                  href={siteHref(base, `/prestations/${opened.item.serviceSlug}`)}
                   style={{ color: "#fff", opacity: 0.85 }}
                 >
                   Voir la prestation : {opened.item.serviceName}

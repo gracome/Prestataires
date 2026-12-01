@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { siteBasePath } from "@/lib/providers/site-base";
+import { siteHref } from "@/lib/providers/site-href";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -44,6 +46,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 export default async function ServiceFamilyPage({ params }: { params: Params }) {
   const { slug, categorie } = await params;
   const site = await getPublicSiteOrNotFound(slug);
+  const base = await siteBasePath(site);
 
   const families = serviceFamilies(site);
   const family = families.find((f) => f.slug === categorie);
@@ -59,7 +62,7 @@ export default async function ServiceFamilyPage({ params }: { params: Params }) 
     <div style={{ paddingBlock: "2.5rem 4rem" }}>
       <div className="container" style={{ maxWidth: 860 }}>
         <Link
-          href={`/${site.slug}/prestations`}
+          href={siteHref(base, "/prestations")}
           style={{ color: "var(--brand-muted)", fontSize: ".9rem", textDecoration: "none" }}
         >
           ← Toutes les prestations
@@ -94,7 +97,7 @@ export default async function ServiceFamilyPage({ params }: { params: Params }) 
             {families.map((f) => (
               <Link
                 key={f.slug}
-                href={`/${site.slug}/prestations/categorie/${f.slug}`}
+                href={siteHref(base, `/prestations/categorie/${f.slug}`)}
                 className="family-tab"
                 aria-current={f.slug === family.slug ? "page" : undefined}
               >
@@ -105,7 +108,7 @@ export default async function ServiceFamilyPage({ params }: { params: Params }) 
         ) : null}
 
         <ServiceMenu
-          providerSlug={site.slug}
+          base={base}
           bookingOpen={bookingOpen}
           services={family.services.map((service) =>
             toServiceCard(service, {

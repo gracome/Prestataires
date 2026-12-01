@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { siteBasePath } from "@/lib/providers/site-base";
+import { siteHref } from "@/lib/providers/site-href";
 import {
   resolveSectionOrder,
   type SectionKey,
@@ -29,6 +31,7 @@ export default async function ProviderHomePage({
 }) {
   const { slug } = await params;
   const site = await getPublicSiteOrNotFound(slug);
+  const base = await siteBasePath(site);
   const settings = site.siteSettings;
 
   const bookable = site.services.filter((s) => s.priceType !== "QUOTE_ONLY");
@@ -48,11 +51,11 @@ export default async function ProviderHomePage({
   const sections: Record<SectionKey, React.ReactNode> = {
     services:
       settings?.showServices !== false && site.services.length > 0 ? (
-        <Services key="services" site={site} bookingOpen={bookingOpen} />
+        <Services key="services" site={site} base={base} bookingOpen={bookingOpen} />
       ) : null,
     gallery:
       settings?.showGallery !== false && site.galleryImages.length > 0 ? (
-        <PortfolioTeaser key="gallery" site={site} />
+        <PortfolioTeaser key="gallery" site={site} base={base} />
       ) : null,
     about: settings?.showAbout !== false ? <About key="about" site={site} /> : null,
     reviews: site.reviews.length > 0 ? <Reviews key="reviews" site={site} /> : null,
@@ -68,7 +71,7 @@ export default async function ProviderHomePage({
       ) : null,
     contact:
       settings?.showContact !== false ? (
-        <Contact key="contact" site={site} bookingOpen={bookingOpen} />
+        <Contact key="contact" site={site} base={base} bookingOpen={bookingOpen} />
       ) : null,
   };
 
@@ -76,7 +79,7 @@ export default async function ProviderHomePage({
     <>
       <LocalBusinessJsonLd site={site} />
 
-      <Hero site={site} bookingOpen={bookingOpen} />
+      <Hero site={site} base={base} bookingOpen={bookingOpen} />
 
       {/* Every other section sits on a tinted band. On a dark palette the
           sections otherwise ran together as one black page with no edges.
@@ -112,7 +115,7 @@ export default async function ProviderHomePage({
  * it shows the work, names the trade and the city, says whether the salon is
  * open right now, and puts booking one tap away.
  */
-function Hero({ site, bookingOpen }: { site: PublicSite; bookingOpen: boolean }) {
+function Hero({ site, base, bookingOpen }: { site: PublicSite; base: string; bookingOpen: boolean }) {
   const settings = site.siteSettings;
   const headline = settings?.heroHeadline?.trim() || site.businessName;
   const sub =
@@ -147,7 +150,7 @@ function Hero({ site, bookingOpen }: { site: PublicSite; bookingOpen: boolean })
         <span aria-hidden="true" className="site-hero-fallback" />
         <span aria-hidden="true" className="site-hero-scrim" />
         <HeroWords
-          site={site}
+          base={base}
           eyebrow={eyebrow}
           headline={headline}
           sub={sub}
@@ -162,7 +165,7 @@ function Hero({ site, bookingOpen }: { site: PublicSite; bookingOpen: boolean })
   return (
     <HeroSlideshow slides={slides}>
       <HeroWords
-        site={site}
+        base={base}
         eyebrow={eyebrow}
         headline={headline}
         sub={sub}
@@ -176,7 +179,7 @@ function Hero({ site, bookingOpen }: { site: PublicSite; bookingOpen: boolean })
 
 /** The words over the hero, which stay put while the photographs turn. */
 function HeroWords({
-  site,
+  base,
   eyebrow,
   headline,
   sub,
@@ -184,7 +187,7 @@ function HeroWords({
   openState,
   bookingOpen,
 }: {
-  site: PublicSite;
+  base: string;
   eyebrow: string;
   headline: string;
   sub: string;
@@ -202,7 +205,7 @@ function HeroWords({
 
         <div className="site-hero-actions">
           {bookingOpen ? (
-            <Link href={`/${site.slug}/reservation`} className="btn btn-primary">
+            <Link href={siteHref(base, "/reservation")} className="btn btn-primary">
               {ctaLabel} →
             </Link>
           ) : null}
@@ -315,7 +318,7 @@ function SectionHead({
 // Hero
 // ---------------------------------------------------------------------------
 
-function Services({ site, bookingOpen }: { site: PublicSite; bookingOpen: boolean }) {
+function Services({ site, base, bookingOpen }: { site: PublicSite; base: string; bookingOpen: boolean }) {
   const groups = groupServicesByCategory(site.services);
   const families = serviceFamilies(site);
   const showPrices = site.siteSettings?.showPricing !== false;
@@ -337,7 +340,7 @@ function Services({ site, bookingOpen }: { site: PublicSite; bookingOpen: boolea
             "Chaque prestation a sa fiche, avec le déroulé étape par étape, la durée réelle et ce qui est compris dans le prix."
           }
           action={
-            <Link href={`/${site.slug}/prestations`} className="btn btn-secondary">
+            <Link href={siteHref(base, "/prestations")} className="btn btn-secondary">
               Toutes les prestations
             </Link>
           }
@@ -354,7 +357,7 @@ function Services({ site, bookingOpen }: { site: PublicSite; bookingOpen: boolea
             {families.map((family) => (
               <li key={family.slug}>
                 <FamilyCard
-                  href={`/${site.slug}/prestations/categorie/${family.slug}`}
+                  href={siteHref(base, `/prestations/categorie/${family.slug}`)}
                   name={family.name}
                   description={family.description}
                   imageUrl={family.imageUrl}
@@ -401,7 +404,7 @@ function Services({ site, bookingOpen }: { site: PublicSite; bookingOpen: boolea
                     <li key={service.id}>
                       <ServiceCard
                         index={position}
-                        providerSlug={site.slug}
+                        base={base}
                         bookingOpen={bookingOpen}
                         service={toServiceCard(service, {
                           currency: site.currency,
@@ -421,7 +424,7 @@ function Services({ site, bookingOpen }: { site: PublicSite; bookingOpen: boolea
   );
 }
 
-function PortfolioTeaser({ site }: { site: PublicSite }) {
+function PortfolioTeaser({ site, base }: { site: PublicSite; base: string }) {
   const preview = site.galleryImages.slice(0, 8);
 
   return (
@@ -440,7 +443,7 @@ function PortfolioTeaser({ site }: { site: PublicSite }) {
           }
           action={
             site.siteSettings?.showRealisations !== false ? (
-              <Link href={`/${site.slug}/realisations`} className="btn btn-secondary">
+              <Link href={siteHref(base, "/realisations")} className="btn btn-secondary">
                 Voir toutes mes réalisations
               </Link>
             ) : null
@@ -858,7 +861,7 @@ function photoFor(site: PublicSite, index: number): string | null {
   return site.galleryImages[index]?.url ?? null;
 }
 
-function Contact({ site, bookingOpen }: { site: PublicSite; bookingOpen: boolean }) {
+function Contact({ site, base, bookingOpen }: { site: PublicSite; base: string; bookingOpen: boolean }) {
   const whatsapp = whatsappLink(site);
   const tel = telLink(site.phone);
   const policy = site.bookingSettings?.cancellationPolicy?.trim();
@@ -883,7 +886,7 @@ function Contact({ site, bookingOpen }: { site: PublicSite; bookingOpen: boolean
 
           <div className="contact-actions">
             {bookingOpen ? (
-              <Link href={`/${site.slug}/reservation`} className="btn btn-primary">
+              <Link href={siteHref(base, "/reservation")} className="btn btn-primary">
                 Prendre rendez-vous
               </Link>
             ) : null}

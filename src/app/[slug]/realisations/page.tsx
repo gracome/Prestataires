@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { siteBasePath } from "@/lib/providers/site-base";
+import { siteHref } from "@/lib/providers/site-href";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -48,6 +50,7 @@ export default async function RealisationsPage({
 }) {
   const { slug } = await params;
   const site = await getPublicSiteOrNotFound(slug);
+  const base = await siteBasePath(site);
 
   if (site.siteSettings?.showRealisations === false) notFound();
 
@@ -113,12 +116,12 @@ export default async function RealisationsPage({
               Aucune réalisation n&apos;est encore publiée. En attendant, les
               prestations sont détaillées étape par étape.
             </p>
-            <Link href={`/${site.slug}/prestations`} className="btn btn-primary">
+            <Link href={siteHref(base, "/prestations")} className="btn btn-primary">
               Voir les prestations
             </Link>
           </div>
         ) : (
-          <PortfolioGrid items={items} categories={categories} providerSlug={site.slug} />
+          <PortfolioGrid items={items} categories={categories} base={base} />
         )}
 
         {items.length > 0 ? (
@@ -145,7 +148,7 @@ export default async function RealisationsPage({
               </p>
             </div>
             <div style={{ display: "flex", gap: ".6rem", flexWrap: "wrap" }}>
-              <Link href={`/${site.slug}/reservation`} className="btn btn-primary">
+              <Link href={siteHref(base, "/reservation")} className="btn btn-primary">
                 Prendre rendez-vous
               </Link>
               {whatsapp ? (
