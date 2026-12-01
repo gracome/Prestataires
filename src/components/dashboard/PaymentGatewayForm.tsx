@@ -40,10 +40,57 @@ export function PaymentGatewayForm({
   return (
     <div style={{ display: "grid", gap: "1rem" }}>
       <p style={muted}>
-        Créez un compte sur fedapay.com, puis copiez vos clés ici. Les paiements
-        arrivent directement sur votre compte FedaPay : la plateforme ne touche
-        pas à cet argent et ne prélève aucune commission.
+        Le compte FedaPay est le vôtre. L’acompte de votre cliente y arrive
+        directement : la plateforme ne touche pas à cet argent et ne prélève
+        aucune commission.
       </p>
+
+      {/* Ouvert tant qu’il n’y a pas de compte, replié ensuite : c’est une
+          marche à suivre, pas une notice qu’on relit. */}
+      <details open={!account} style={guide}>
+        <summary style={guideHead}>Ouvrir votre compte FedaPay</summary>
+
+        <ol style={steps}>
+          <li>
+            Créez le compte sur{" "}
+            <a href="https://fedapay.com" target="_blank" rel="noopener noreferrer">
+              fedapay.com
+            </a>
+            . Le mode test est disponible immédiatement, sans aucun document.
+          </li>
+          <li>
+            Soumettez le compte à validation, depuis le bouton « Activer mon
+            compte » du tableau de bord FedaPay. Préparez :
+            <ul style={inner}>
+              <li>
+                à votre nom : votre pièce d’identité en cours de validité, le
+                numéro et une copie scannée ;
+              </li>
+              <li>
+                au nom d’une entreprise : en plus, votre RCCM et votre IFU ;
+              </li>
+              <li>le contrat de prestation que FedaPay vous fait signer.</li>
+            </ul>
+            Les copies doivent être des scans nets des originaux.
+          </li>
+          <li>
+            Récupérez vos clés dans le tableau de bord FedaPay, du côté
+            développement. Il y a deux jeux : test et live. Le live ne
+            fonctionne qu’une fois le compte validé.
+          </li>
+          <li>
+            Collez-les ci-dessous, déclarez l’adresse de webhook, puis lancez
+            la vérification.
+          </li>
+        </ol>
+
+        <p style={{ ...muted, marginTop: ".6rem" }}>
+          Vous pouvez tout mettre en place en mode test pendant que FedaPay
+          examine votre dossier, et basculer en live le jour de la validation.
+          D’ici là, vos clientes continuent de verser leur acompte par dépôt et
+          capture de paiement.
+        </p>
+      </details>
 
       {account ? (
         <p
@@ -155,6 +202,35 @@ function Feedback({ state }: { state: ActionState }) {
     </p>
   );
 }
+
+const guide = {
+  border: "1px solid var(--admin-border, #e6e1dc)",
+  borderRadius: 12,
+  padding: ".85rem 1rem",
+} as const;
+
+const guideHead = {
+  fontSize: ".86rem",
+  fontWeight: 700,
+  cursor: "pointer",
+} as const;
+
+const steps = {
+  margin: ".7rem 0 0",
+  paddingLeft: "1.1rem",
+  display: "grid",
+  gap: ".5rem",
+  fontSize: ".84rem",
+  lineHeight: 1.7,
+  color: "var(--admin-muted)",
+} as const;
+
+const inner = {
+  margin: ".35rem 0 .35rem",
+  paddingLeft: "1rem",
+  display: "grid",
+  gap: ".25rem",
+} as const;
 
 const muted = {
   margin: 0,
