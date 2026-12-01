@@ -127,7 +127,7 @@ export async function runScheduledJobs(
     //    Suspension is the existing lever, so a lapsed account disappears from
     //    the public site and every booking route without anything else to do.
     renewalNotices = await sendRenewalNotices(now, errors);
-    subscriptionsSuspended = await suspendLapsedSubscriptions(now);
+    subscriptionsSuspended = await suspendLapsedSubscriptions(now, errors);
 
     // 7. Housekeeping.
     sessionsPurged = await purgeExpiredSessions();

@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { sendMail } from "@/lib/email/mailer";
 import { renderEmail } from "@/lib/email/layout";
 import { appUrl } from "@/lib/env";
+import { CONTACT } from "@/lib/marketing/product";
 import { formatMoney } from "@/lib/money";
 import { monthsInPeriod, planLabel, PLAN_ORDER, PLANS, priceFor } from "./catalogue";
 
@@ -124,7 +125,10 @@ async function shouldReactivate(
  * Providers with no end date are left alone. That is a trial, or an account
  * being set up, and chasing it for payment would be wrong.
  */
-export async function suspendLapsedSubscriptions(now: Date): Promise<number> {
+export async function suspendLapsedSubscriptions(
+  now: Date,
+  errors: string[] = [],
+): Promise<number> {
   const lapsed = await prisma.provider.findMany({
     where: {
       status: "ACTIVE",
@@ -145,6 +149,12 @@ export async function suspendLapsedSubscriptions(now: Date): Promise<number> {
     }),
     prisma.session.deleteMany({ where: { user: { providerId: { in: ids } } } }),
   ]);
+
+  // Each one is told why her site went dark, and how to bring it back.
+  for (const id of ids) {
+    const result = await sendSuspensionNotice(id, now);
+    if (!result.ok) errors.push(`suspension notice: ${result.error}`);
+  }
 
   return ids.length;
 }
@@ -271,6 +281,121 @@ export function renewalNoticeEmail(input: {
   });
 
   return { subject, html, text };
+}
+
+/**
+ * The letter that goes with a suspension.
+ *
+ * Without it she finds her site gone and no word why. When the period ran out
+ * unpaid, it says so and how to come back; when an administrator suspended an
+ * account still paid up, money is not the reason, so it only invites her to
+ * get in touch.
+ */
+export function suspensionNoticeEmail(input: {
+  businessName: string;
+  ownerName: string;
+  currency: string;
+  plan: Plan;
+  /** The period ran out with nothing paid: the cause is the subscription. */
+  lapsed: boolean;
+  /** No payment ever recorded: the period that ran out was the free trial. */
+  trial: boolean;
+  endedAt: Date | null;
+}): { subject: string; html: string; text: string } {
+  const whatsapp = CONTACT.whatsapp;
+  const contactLine = `Une question ? Écrivez-nous sur WhatsApp au ${CONTACT.phone}, nous vous répondons dans la journée.`;
+
+  if (!input.lapsed) {
+    const { html, text } = renderEmail({
+      title: "Votre compte est suspendu",
+      preheader: "Votre site et vos réservations en ligne sont en pause.",
+      businessName: input.businessName,
+      blocks: [
+        { kind: "paragraph", text: `Bonjour ${input.ownerName},` },
+        {
+          kind: "paragraph",
+          text: "Votre compte vient d'être suspendu : votre site et vos réservations en ligne ne sont plus visibles pour le moment. Vos données sont conservées.",
+        },
+        { kind: "paragraph", text: contactLine },
+        { kind: "button", label: "Nous écrire sur WhatsApp", url: whatsapp },
+      ],
+    });
+    return { subject: "Votre compte est suspendu", html, text };
+  }
+
+  const ended = input.endedAt ? ` le ${formatDate(input.endedAt)}` : "";
+  const intro = input.trial
+    ? `Votre essai gratuit de l'offre ${planLabel(input.plan)} s'est terminé${ended} et aucun paiement n'a été enregistré. Votre site et vos réservations en ligne sont donc suspendus.`
+    : `Votre abonnement ${planLabel(input.plan)} a pris fin${ended} sans renouvellement. Votre site et vos réservations en ligne sont donc suspendus.`;
+
+  const { html, text } = renderEmail({
+    title: "Votre compte est suspendu",
+    preheader: "Vos données sont intactes : un paiement rétablit tout aussitôt.",
+    businessName: input.businessName,
+    blocks: [
+      { kind: "paragraph", text: `Bonjour ${input.ownerName},` },
+      { kind: "paragraph", text: intro },
+      {
+        kind: "callout",
+        text: "Rien n'est perdu : vos prestations, vos photos, vos clientes et vos rendez-vous sont conservés. Dès votre paiement, tout revient en ligne tel quel.",
+      },
+      { kind: "heading", text: "Nos offres" },
+      {
+        kind: "facts",
+        rows: PLAN_ORDER.map((plan): [string, string] => [
+          `${PLANS[plan].emoji} ${PLANS[plan].name}`,
+          `${formatMoney(priceFor(plan, "MONTHLY"), input.currency)} / mois`,
+        ]),
+      },
+      { kind: "button", label: "Réactiver mon compte", url: appUrl("/dashboard/abonnement") },
+      {
+        kind: "paragraph",
+        text: `Vous préférez payer par Mobile Money, ou vous avez une question ? Écrivez-nous sur WhatsApp au ${CONTACT.phone} : nous enregistrons votre paiement dans la journée.`,
+      },
+      { kind: "button", label: "Nous écrire sur WhatsApp", url: whatsapp },
+    ],
+  });
+
+  return { subject: "Votre compte est suspendu", html, text };
+}
+
+/**
+ * Tell a provider her account was just suspended. Never throws: a letter that
+ * fails must not undo or block the suspension itself.
+ */
+export async function sendSuspensionNotice(
+  providerId: string,
+  now: Date = new Date(),
+): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const provider = await prisma.provider.findUniqueOrThrow({
+      where: { id: providerId },
+      select: {
+        email: true,
+        businessName: true,
+        ownerName: true,
+        currency: true,
+        plan: true,
+        subscriptionEndsAt: true,
+        _count: { select: { subscriptionPayments: true } },
+      },
+    });
+
+    const { subject, html, text } = suspensionNoticeEmail({
+      businessName: provider.businessName,
+      ownerName: provider.ownerName,
+      currency: provider.currency,
+      plan: provider.plan,
+      lapsed: provider.subscriptionEndsAt !== null && provider.subscriptionEndsAt <= now,
+      trial: provider._count.subscriptionPayments === 0,
+      endedAt: provider.subscriptionEndsAt,
+    });
+
+    const result = await sendMail({ to: provider.email, subject, html, text });
+    return result.ok ? { ok: true } : { ok: false, error: result.error ?? "échec inconnu" };
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : String(error) };
+  }
 }
 
 function formatDate(date: Date): string {

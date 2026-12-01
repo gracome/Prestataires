@@ -6,7 +6,7 @@ import { headers } from "next/headers";
 import { z } from "zod";
 import { requirePlatformAdminApi } from "@/lib/auth/guard";
 import { prisma } from "@/lib/db";
-import { recordSubscriptionPayment } from "@/lib/plans/subscription";
+import { recordSubscriptionPayment, sendSuspensionNotice } from "@/lib/plans/subscription";
 import { expandRequirements } from "@/lib/plans/catalogue";
 import {
   createSession,
@@ -178,6 +178,10 @@ export async function setStatusAction(
     to: parsed.data.status,
   });
 
+  // She is told, so her site does not just vanish without a word.
+  const justSuspended = parsed.data.status === "SUSPENDED" && provider.status !== "SUSPENDED";
+  const notice = justSuspended ? await sendSuspensionNotice(provider.id) : null;
+
   revalidatePath(`/admin/prestataires/${provider.id}`);
   revalidatePath("/admin/prestataires");
   revalidatePath("/admin");
@@ -190,7 +194,9 @@ export async function setStatusAction(
 
   return {
     status: "success",
-    message: `${provider.businessName} est ${wording[parsed.data.status]}.`,
+    message:
+      `${provider.businessName} est ${wording[parsed.data.status]}.` +
+      (notice ? (notice.ok ? " Un e-mail l'en a informée." : " L'e-mail pour l'en informer n'a pas pu partir.") : ""),
   };
 }
 
