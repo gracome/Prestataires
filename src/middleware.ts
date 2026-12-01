@@ -22,10 +22,14 @@ const RESERVED_PREFIXES = [
   "/onboarding",
   "/reservation",
   "/_next",
-  "/robots.txt",
-  "/sitemap.xml",
   "/favicon.ico",
 ];
+
+// /robots.txt and /sitemap.xml used to be reserved alongside these, so a
+// provider on her own domain was served the platform's: rules forbidding
+// screens that do not exist on her host, and a map of everybody's site but
+// not of her pages. They now rewrite into her site like any other path, where
+// a route writes the version that belongs to her.
 
 type CacheEntry = { slug: string | null; expiresAt: number };
 
