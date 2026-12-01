@@ -8,7 +8,7 @@ import {
   whatsappLink,
 } from "@/lib/providers/public-site";
 import { PortfolioGrid, type PortfolioItem } from "@/components/public/PortfolioGrid";
-import { appUrl } from "@/lib/env";
+import { siteUrl } from "@/lib/providers/site-url";
 
 export const revalidate = 60;
 
@@ -31,7 +31,7 @@ export async function generateMetadata({
   return {
     title,
     description,
-    alternates: { canonical: appUrl(`/${site.slug}/realisations`) },
+    alternates: { canonical: siteUrl(site, "/realisations") },
     openGraph: {
       title,
       description,

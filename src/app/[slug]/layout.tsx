@@ -11,7 +11,7 @@ import { SiteHeader, type NavItem } from "@/components/public/SiteHeader";
 import { SiteFooter } from "@/components/public/SiteFooter";
 import { SiteTabBar, type TabItem } from "@/components/public/SiteTabBar";
 import { WhatsAppButton } from "@/components/public/WhatsAppButton";
-import { appUrl } from "@/lib/env";
+import { siteUrl } from "@/lib/providers/site-url";
 
 type Params = { slug: string };
 
@@ -36,7 +36,7 @@ export async function generateMetadata({
     `Réservez en ligne chez ${site.businessName}.`;
 
   const image = site.siteSettings?.ogImageUrl || site.coverImageUrl || site.logoUrl;
-  const canonical = appUrl(`/${site.slug}`);
+  const canonical = siteUrl(site);
 
   return {
     title,

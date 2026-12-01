@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { isGoogleConfigured } from "@/lib/google/oauth";
 import { formatLocalTime, formatLongDateFr } from "@/lib/time";
 import { appUrl, env } from "@/lib/env";
+import { siteUrl } from "@/lib/providers/site-url";
 import { Callout, EmptyState, PageHeader, Section } from "@/components/dashboard/ui";
 import { supportVisits } from "@/lib/platform/overview";
 import { TeamPanel } from "@/components/dashboard/TeamPanel";
@@ -69,7 +70,7 @@ export default async function ParametresPage({
 
       <Section
         title="Statut du site"
-        description={`Adresse publique : ${appUrl(`/${provider.slug}`)}`}
+        description={`Adresse publique : ${siteUrl(provider)}`}
       >
         <SiteStatusPanel status={provider.status} />
       </Section>

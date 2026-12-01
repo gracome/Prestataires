@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireSection } from "@/lib/auth/guard";
 import { prisma } from "@/lib/db";
-import { appUrl } from "@/lib/env";
+import { siteUrl } from "@/lib/providers/site-url";
 import { PageHeader, Section } from "@/components/dashboard/ui";
 import { ServiceEditor } from "@/components/dashboard/ServiceEditor";
 
@@ -36,7 +36,7 @@ export default async function ServiceEditorPage({
     select: { id: true, name: true },
   });
 
-  const publicUrl = appUrl(`/${provider.slug}/prestations/${service.slug}`);
+  const publicUrl = siteUrl(provider, `/prestations/${service.slug}`);
 
   return (
     <>

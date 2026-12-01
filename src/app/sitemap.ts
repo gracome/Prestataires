@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { prisma } from "@/lib/db";
 import { appUrl, env } from "@/lib/env";
+import { siteUrl } from "@/lib/providers/site-url";
 import { FEATURES, sellableFeatures } from "@/lib/plans/catalogue";
 
 export const revalidate = 3600;
@@ -19,7 +20,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const providers = await prisma.provider
     .findMany({
       where: { status: "ACTIVE" },
-      select: { slug: true, updatedAt: true },
+      select: {
+        slug: true,
+        updatedAt: true,
+        // Her own address when she has one: a provider served on her domain
+        // declares it canonical, so listing the platform URL here would offer
+        // search engines a page that points away from itself.
+        status: true,
+        customDomain: true,
+        plan: true,
+        extraModules: true,
+      },
       take: 5000,
     })
     .catch(() => []);
@@ -48,7 +59,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...providers
       .filter((provider) => provider.slug !== demoSlug)
       .map((provider) => ({
-        url: appUrl(`/${provider.slug}`),
+        url: siteUrl(provider),
         lastModified: provider.updatedAt,
         changeFrequency: "weekly" as const,
         priority: 0.8,

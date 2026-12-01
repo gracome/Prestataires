@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { requireSection } from "@/lib/auth/guard";
 import { prisma } from "@/lib/db";
-import { appUrl } from "@/lib/env";
+import { siteUrl } from "@/lib/providers/site-url";
 import { PageHeader, SkeletonForm, SkeletonGrid } from "@/components/dashboard/ui";
 import { GalleryManager, type GalleryRow } from "@/components/dashboard/GalleryManager";
 
@@ -96,7 +96,7 @@ async function GalerieContent({ providerId }: { providerId: string }) {
         </p>
       ) : (
         <p style={{ margin: "0 0 1.25rem", fontSize: ".85rem", color: "var(--admin-muted)" }}>
-          Adresse publique : {appUrl(`/${provider.slug}/realisations`)}
+          Adresse publique : {siteUrl(provider, "/realisations")}
         </p>
       )}
 

@@ -6,7 +6,7 @@ import { QuoteEstimator } from "@/components/booking/QuoteEstimator";
 import { loadEstimatorConfig, loadQuoteTexts } from "@/lib/quotes/config";
 import { submitQuoteRequest } from "./actions";
 import type { ActionState } from "@/lib/validation";
-import { appUrl } from "@/lib/env";
+import { siteUrl } from "@/lib/providers/site-url";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +22,7 @@ export async function generateMetadata({
   return {
     title: `Estimer et demander un devis · ${site.businessName}`,
     description: `Estimez votre projet en quelques clics et recevez une proposition de ${site.businessName}.`,
-    alternates: { canonical: appUrl(`/${site.slug}/devis`) },
+    alternates: { canonical: siteUrl(site, "/devis") },
     robots: { index: false, follow: true },
   };
 }

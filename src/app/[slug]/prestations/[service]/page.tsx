@@ -11,7 +11,7 @@ import {
 import { computeDeposit, formatMoney, toMajorUnits } from "@/lib/money";
 import { formatDurationFr } from "@/lib/time";
 import { ServiceImage } from "@/components/public/ServiceCard";
-import { appUrl } from "@/lib/env";
+import { siteUrl } from "@/lib/providers/site-url";
 
 export const revalidate = 60;
 
@@ -38,7 +38,7 @@ export async function generateMetadata({
   return {
     title,
     description,
-    alternates: { canonical: appUrl(`/${site.slug}/prestations/${service.slug}`) },
+    alternates: { canonical: siteUrl(site, `/prestations/${service.slug}`) },
     openGraph: {
       title,
       description,
@@ -575,11 +575,11 @@ function ServiceJsonLd({
     name: service.name,
     description: service.shortDescription || service.description || undefined,
     image: service.imageUrl || undefined,
-    url: appUrl(`/${site.slug}/prestations/${service.slug}`),
+    url: siteUrl(site, `/prestations/${service.slug}`),
     provider: {
       "@type": "HealthAndBeautyBusiness",
       name: site.businessName,
-      "@id": appUrl(`/${site.slug}`),
+      "@id": siteUrl(site),
     },
     ...(service.priceType !== "QUOTE_ONLY" && service.price > 0
       ? {

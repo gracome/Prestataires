@@ -1,5 +1,5 @@
 import type { PublicSite } from "@/lib/providers/public-site";
-import { appUrl } from "@/lib/env";
+import { siteUrl } from "@/lib/providers/site-url";
 import { formatMinuteOfDay } from "@/lib/time";
 import { toMajorUnits } from "@/lib/money";
 
@@ -22,7 +22,7 @@ const SCHEMA_DAYS = [
 ];
 
 export function LocalBusinessJsonLd({ site }: { site: PublicSite }) {
-  const url = appUrl(`/${site.slug}`);
+  const url = siteUrl(site);
 
   const openingHours = site.workingHours
     .filter((wh) => wh.active)
@@ -106,7 +106,7 @@ export function LocalBusinessJsonLd({ site }: { site: PublicSite }) {
       "@type": "ReserveAction",
       target: {
         "@type": "EntryPoint",
-        urlTemplate: appUrl(`/${site.slug}/reservation`),
+        urlTemplate: siteUrl(site, "/reservation"),
         actionPlatform: [
           "https://schema.org/DesktopWebPlatform",
           "https://schema.org/MobileWebPlatform",

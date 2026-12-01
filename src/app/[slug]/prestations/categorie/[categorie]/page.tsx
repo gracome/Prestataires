@@ -9,7 +9,7 @@ import {
 } from "@/lib/providers/public-site";
 import { toServiceCard } from "@/lib/providers/service-card";
 import { ServiceMenu } from "@/components/public/ServiceMenu";
-import { appUrl } from "@/lib/env";
+import { siteUrl } from "@/lib/providers/site-url";
 
 export const revalidate = 60;
 
@@ -31,7 +31,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   return {
     title,
     description,
-    alternates: { canonical: appUrl(`/${site.slug}/prestations/categorie/${family.slug}`) },
+    alternates: { canonical: siteUrl(site, `/prestations/categorie/${family.slug}`) },
     openGraph: {
       title,
       description,

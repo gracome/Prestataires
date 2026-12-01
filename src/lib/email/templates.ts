@@ -7,6 +7,7 @@ import type {
 } from "@prisma/client";
 import { appUrl } from "@/lib/env";
 import { formatMoney } from "@/lib/money";
+import { siteUrl } from "@/lib/providers/site-url";
 import {
   formatDurationFr,
   formatLocalTime,
@@ -547,7 +548,7 @@ export function customerExpired(ctx: AppointmentContext): RenderedEmail {
       {
         kind: "button",
         label: "Réserver un nouveau créneau",
-        url: appUrl(`/${provider.slug}/reservation`),
+        url: siteUrl(provider, "/reservation"),
       },
     ],
   });
@@ -573,7 +574,7 @@ export function customerCancelled(ctx: AppointmentContext): RenderedEmail {
   blocks.push({
     kind: "button",
     label: "Réserver un autre créneau",
-    url: appUrl(`/${provider.slug}/reservation`),
+    url: siteUrl(provider, "/reservation"),
   });
 
   const rendered = renderEmail({
