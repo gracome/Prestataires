@@ -3,7 +3,7 @@ import { requireSection } from "@/lib/auth/guard";
 import { prisma } from "@/lib/db";
 import { isGoogleConfigured } from "@/lib/google/oauth";
 import { formatLocalTime, formatLongDateFr } from "@/lib/time";
-import { appUrl, env } from "@/lib/env";
+import { env } from "@/lib/env";
 import { siteUrl } from "@/lib/providers/site-url";
 import { Callout, EmptyState, PageHeader, Section } from "@/components/dashboard/ui";
 import { supportVisits } from "@/lib/platform/overview";
@@ -15,8 +15,6 @@ import {
   PasswordForm,
   SiteStatusPanel,
 } from "@/components/dashboard/SettingsForms";
-import { PaymentGatewayForm } from "@/components/dashboard/PaymentGatewayForm";
-import { CustomDomainForm } from "@/components/dashboard/CustomDomainForm";
 import { PushToggle } from "@/components/dashboard/PushToggle";
 import { publicVapidKey } from "@/lib/notifications/push";
 import { sha256 } from "@/lib/crypto";
@@ -118,25 +116,31 @@ export default async function ParametresPage({
         />
       </Section>
 
+      {/* Ces deux-là se règlent depuis l’administration, pas ici. Poser des
+          enregistrements DNS chez un registrar et coller trois secrets de
+          passerelle n’est pas un travail à confier à quelqu’un dont le métier
+          est la beauté : la moindre faute de frappe ressemble à un réglage qui
+          marche jusqu’au jour où l’acompte d’une cliente se perd. Il lui reste
+          de voir où elle en est, et qui appeler. */}
       {features.has("ONLINE_PAYMENT") ? (
         <Section
           title="Paiement en ligne"
           description="Vos clientes règlent leur acompte par carte ou mobile money, directement sur votre compte FedaPay."
         >
-          <PaymentGatewayForm
-            webhookUrl={appUrl(`/api/payments/fedapay/${provider.id}`)}
-            account={
-              gateway
-                ? {
-                    mode: gateway.mode,
-                    publicKey: gateway.publicKey,
-                    enabled: gateway.enabled,
-                    hasWebhookSecret: gateway.webhookSecretEncrypted !== null,
-                    lastError: gateway.lastError,
-                  }
-                : null
-            }
-          />
+          <div className="card" style={{ display: "grid", gap: ".5rem" }}>
+            <p style={{ margin: 0, fontWeight: 600 }}>
+              {gateway?.enabled
+                ? gateway.mode === "LIVE"
+                  ? "Actif : vos clientes règlent leur acompte en ligne."
+                  : "Actif en mode test : aucun argent réel n’est encaissé."
+                : "Pas encore actif : vos clientes versent leur acompte et envoient leur reçu."}
+            </p>
+            <p style={readOnlyNote}>
+              {gateway?.enabled
+                ? "L’argent arrive sur votre compte FedaPay. Écrivez-nous si vous changez de compte."
+                : "Ouvrez votre compte sur fedapay.com, envoyez-nous vos clés, et nous branchons tout."}
+            </p>
+          </div>
         </Section>
       ) : null}
 
@@ -145,11 +149,18 @@ export default async function ParametresPage({
           title="Domaine personnalisé"
           description="Servez votre site sur votre propre adresse plutôt que sur celle de la plateforme."
         >
-          <CustomDomainForm
-            domain={provider.customDomain}
-            apexIp={env().DNS_APEX_IP}
-            cnameTarget={env().DNS_CNAME_TARGET}
-          />
+          <div className="card" style={{ display: "grid", gap: ".5rem" }}>
+            <p style={{ margin: 0, fontWeight: 600 }}>
+              {provider.customDomain
+                ? `Votre site est servi sur ${provider.customDomain}.`
+                : "Aucune adresse enregistrée pour le moment."}
+            </p>
+            <p style={readOnlyNote}>
+              {provider.customDomain
+                ? "Si la page ne répond pas encore, le DNS est en cours de propagation. Écrivez-nous si cela dure plus d’une journée."
+                : "Dites-nous quel nom de domaine vous avez acheté, et nous le branchons pour vous."}
+            </p>
+          </div>
         </Section>
       ) : null}
       <Section
@@ -342,3 +353,11 @@ function describeDevice(userAgent: string | null): string {
 
   return system ? `${browser} sur ${system}` : browser;
 }
+
+/** The second line of a panel that only reports, and takes no input. */
+const readOnlyNote = {
+  margin: 0,
+  fontSize: ".85rem",
+  lineHeight: 1.65,
+  color: "var(--admin-muted)",
+} as const;

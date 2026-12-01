@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { setCustomDomainAction } from "@/app/dashboard/actions/settings";
+import { adminSetCustomDomainAction } from "@/app/admin/actions";
 import type { ActionState } from "@/lib/validation";
 
 /**
@@ -16,21 +16,24 @@ import type { ActionState } from "@/lib/validation";
 const EMPTY: ActionState = { status: "idle" };
 
 export function CustomDomainForm({
+  providerId,
   domain,
   apexIp,
   cnameTarget,
 }: {
+  providerId: string;
   domain: string | null;
   apexIp: string;
   cnameTarget: string;
 }) {
-  const [state, action, pending] = useActionState(setCustomDomainAction, EMPTY);
+  const [state, action, pending] = useActionState(adminSetCustomDomainAction, EMPTY);
 
   return (
     <div style={{ display: "grid", gap: "1rem" }}>
       <form action={action} style={{ display: "grid", gap: ".7rem" }}>
+        <input type="hidden" name="providerId" value={providerId} />
         <label style={label}>
-          Votre domaine
+          Son domaine
           <input
             type="text"
             name="domain"
@@ -44,8 +47,8 @@ export function CustomDomainForm({
 
         <p style={muted}>
           Sans le <code>www.</code> ni le <code>https://</code> : nous acceptons
-          les deux formes automatiquement. Laissez vide pour revenir à votre
-          adresse actuelle.
+          les deux formes automatiquement. Laissez vide pour revenir à
+          l’adresse de la plateforme.
         </p>
 
         <button type="submit" className="btn btn-secondary" disabled={pending}>

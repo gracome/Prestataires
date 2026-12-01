@@ -9,6 +9,10 @@ import { Panel, StatusTag, formatDay, formatMoment } from "@/components/admin/ui
 import { ProviderActions } from "@/components/admin/ProviderActions";
 import { SubscriptionPanel } from "@/components/admin/SubscriptionPanel";
 import { EditProviderForm } from "@/components/admin/EditProviderForm";
+import { CustomDomainForm } from "@/components/admin/CustomDomainForm";
+import { PaymentGatewayForm } from "@/components/admin/PaymentGatewayForm";
+import { featuresOf } from "@/lib/auth/features";
+import { appUrl, env } from "@/lib/env";
 
 /**
  * One provider account, seen from the platform.
@@ -46,6 +50,16 @@ export default async function ProviderDetail({
       plan: true,
       billingPeriod: true,
       extraModules: true,
+      customDomain: true,
+      paymentGateway: {
+        select: {
+          mode: true,
+          publicKey: true,
+          enabled: true,
+          webhookSecretEncrypted: true,
+          lastError: true,
+        },
+      },
       subscriptionEndsAt: true,
       subscriptionPayments: {
         orderBy: { createdAt: "desc" },
@@ -95,6 +109,11 @@ export default async function ProviderDetail({
   ]);
 
   const figures = rows.find((row) => row.id === provider.id);
+
+  // The two panels below are the plumbing we do on her behalf, so they appear
+  // only once the matching module is on the subscription: offering to wire up
+  // something she has not bought is how a trial becomes a misunderstanding.
+  const features = featuresOf(provider);
 
   return (
     <>
@@ -213,6 +232,38 @@ export default async function ProviderDetail({
               createdAt: payment.createdAt.toISOString(),
             }))}
           />
+
+          {features.has("CUSTOM_DOMAIN") ? (
+            <Panel title="Domaine personnalisé">
+              <CustomDomainForm
+                providerId={provider.id}
+                domain={provider.customDomain}
+                apexIp={env().DNS_APEX_IP}
+                cnameTarget={env().DNS_CNAME_TARGET}
+              />
+            </Panel>
+          ) : null}
+
+          {features.has("ONLINE_PAYMENT") ? (
+            <Panel title="Paiement en ligne">
+              <PaymentGatewayForm
+                providerId={provider.id}
+                webhookUrl={appUrl(`/api/payments/fedapay/${provider.id}`)}
+                account={
+                  provider.paymentGateway
+                    ? {
+                        mode: provider.paymentGateway.mode,
+                        publicKey: provider.paymentGateway.publicKey,
+                        enabled: provider.paymentGateway.enabled,
+                        hasWebhookSecret:
+                          provider.paymentGateway.webhookSecretEncrypted !== null,
+                        lastError: provider.paymentGateway.lastError,
+                      }
+                    : null
+                }
+              />
+            </Panel>
+          ) : null}
 
           <Panel title="Visites de support">
             <p style={{ margin: "-.4rem 0 .8rem", fontSize: ".82rem", color: "var(--admin-muted)", lineHeight: 1.6 }}>

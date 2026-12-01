@@ -394,6 +394,10 @@ const ACTION_LABELS: Record<string, string> = {
   "platform.provider.updated": "Fiche modifiée",
   "platform.provider.status": "Statut modifié",
   "platform.provider.password_reset": "Mot de passe réinitialisé",
+  "platform.provider.domain": "Domaine personnalisé modifié",
+  "platform.provider.gateway.keys": "Clés de paiement enregistrées",
+  "platform.provider.gateway.test": "Clés de paiement vérifiées",
+  "platform.provider.gateway.disabled": "Paiement en ligne désactivé",
   "platform.impersonation.started": "Session de support ouverte",
   "platform.impersonation.ended": "Session de support fermée",
 };

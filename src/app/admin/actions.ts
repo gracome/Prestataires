@@ -21,6 +21,13 @@ import {
   setProviderStatus,
 } from "@/lib/platform/providers";
 import { getActivity, isActivityId } from "@/lib/platform/activities";
+import {
+  disableGateway,
+  saveGatewayKeys,
+  setCustomDomain,
+  testGateway,
+} from "@/lib/platform/technical-setup";
+import type { ActionState as SetupState } from "@/lib/validation";
 
 /**
  * Platform administration.
@@ -590,4 +597,94 @@ export async function recordPaymentAction(
       { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" },
     ).format(periodEndsAt)}.`,
   };
+}
+
+// ---------------------------------------------------------------------------
+// Technical setup, done for the provider rather than by her
+// ---------------------------------------------------------------------------
+//
+// Her own domain and her FedaPay keys used to be two forms in her settings.
+// Creating DNS records at a registrar, and pasting three secrets, is not work
+// to hand to somebody who sells haircuts: every step is one where a wrong
+// character looks exactly like a working one until a deposit goes missing.
+//
+// The rules live in lib/platform/technical-setup.ts. These are the four
+// actions the administration calls, each guarded and each recorded, because
+// writing a payment credential into somebody else's account is exactly the
+// kind of power that has to leave a trail.
+
+export async function adminSetCustomDomainAction(
+  _state: SetupState,
+  formData: FormData,
+): Promise<SetupState> {
+  const { admin } = await requirePlatformAdminApi();
+  const providerId = String(formData.get("providerId") ?? "");
+  if (!providerId) return { status: "error", message: "Requête invalide." };
+
+  const result = await setCustomDomain(providerId, formData.get("domain"));
+
+  if (result.status === "success") {
+    await record(admin.id, "platform.provider.domain", providerId, {
+      domain: String(formData.get("domain") ?? "") || null,
+    });
+    revalidatePath(`/admin/prestataires/${providerId}`);
+  }
+
+  return result;
+}
+
+export async function adminSaveGatewayAction(
+  _state: SetupState,
+  formData: FormData,
+): Promise<SetupState> {
+  const { admin } = await requirePlatformAdminApi();
+  const providerId = String(formData.get("providerId") ?? "");
+  if (!providerId) return { status: "error", message: "Requête invalide." };
+
+  const result = await saveGatewayKeys(providerId, {
+    mode: formData.get("mode"),
+    publicKey: formData.get("publicKey"),
+    secretKey: formData.get("secretKey") || undefined,
+    webhookSecret: formData.get("webhookSecret") || undefined,
+  });
+
+  if (result.status === "success") {
+    // The keys themselves never go in the trail. What was changed does.
+    await record(admin.id, "platform.provider.gateway.keys", providerId, {
+      mode: formData.get("mode"),
+      secretKeyChanged: Boolean(formData.get("secretKey")),
+      webhookSecretChanged: Boolean(formData.get("webhookSecret")),
+    });
+    revalidatePath(`/admin/prestataires/${providerId}`);
+  }
+
+  return result;
+}
+
+export async function adminTestGatewayAction(
+  _state: SetupState,
+  formData: FormData,
+): Promise<SetupState> {
+  const { admin } = await requirePlatformAdminApi();
+  const providerId = String(formData.get("providerId") ?? "");
+  if (!providerId) return { status: "error", message: "Requête invalide." };
+
+  const result = await testGateway(providerId);
+
+  await record(admin.id, "platform.provider.gateway.test", providerId, {
+    ok: result.status === "success",
+  });
+  revalidatePath(`/admin/prestataires/${providerId}`);
+
+  return result;
+}
+
+export async function adminDisableGatewayAction(formData: FormData): Promise<void> {
+  const { admin } = await requirePlatformAdminApi();
+  const providerId = String(formData.get("providerId") ?? "");
+  if (!providerId) return;
+
+  await disableGateway(providerId);
+  await record(admin.id, "platform.provider.gateway.disabled", providerId);
+  revalidatePath(`/admin/prestataires/${providerId}`);
 }

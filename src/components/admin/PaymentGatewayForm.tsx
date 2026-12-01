@@ -4,10 +4,10 @@ import { useActionState } from "react";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 import type { GatewayMode } from "@prisma/client";
 import {
-  disableGatewayAction,
-  saveGatewayAction,
-  testGatewayAction,
-} from "@/app/dashboard/actions/settings";
+  adminDisableGatewayAction,
+  adminSaveGatewayAction,
+  adminTestGatewayAction,
+} from "@/app/admin/actions";
 import type { ActionState } from "@/lib/validation";
 
 /**
@@ -22,9 +22,11 @@ import type { ActionState } from "@/lib/validation";
 const EMPTY: ActionState = { status: "idle" };
 
 export function PaymentGatewayForm({
+  providerId,
   webhookUrl,
   account,
 }: {
+  providerId: string;
   webhookUrl: string;
   account: {
     mode: GatewayMode;
@@ -34,62 +36,54 @@ export function PaymentGatewayForm({
     lastError: string | null;
   } | null;
 }) {
-  const [saveState, save, saving] = useActionState(saveGatewayAction, EMPTY);
-  const [testState, test, testing] = useActionState(testGatewayAction, EMPTY);
+  const [saveState, save, saving] = useActionState(adminSaveGatewayAction, EMPTY);
+  const [testState, test, testing] = useActionState(adminTestGatewayAction, EMPTY);
 
   return (
     <div style={{ display: "grid", gap: "1rem" }}>
       <p style={muted}>
-        Le compte FedaPay est le vôtre. L’acompte de votre cliente y arrive
+        Le compte FedaPay est le sien. L’acompte de sa cliente y arrive
         directement : la plateforme ne touche pas à cet argent et ne prélève
-        aucune commission.
+        aucune commission. Nous ne faisons que brancher ses clés.
       </p>
 
-      {/* Ouvert tant qu’il n’y a pas de compte, replié ensuite : c’est une
-          marche à suivre, pas une notice qu’on relit. */}
+      {/* Ouvert tant qu’aucune clé n’est enregistrée, replié ensuite : c’est
+          une marche à suivre, pas une notice qu’on relit. */}
       <details open={!account} style={guide}>
-        <summary style={guideHead}>Ouvrir votre compte FedaPay</summary>
+        <summary style={guideHead}>Ce qu’il faut obtenir d’elle</summary>
 
         <ol style={steps}>
           <li>
-            Créez le compte sur{" "}
+            Elle crée son compte sur{" "}
             <a href="https://fedapay.com" target="_blank" rel="noopener noreferrer">
               fedapay.com
             </a>
-            . Le mode test est disponible immédiatement, sans aucun document.
+            . Le mode test marche tout de suite, sans aucun document, donc on
+            peut tout brancher et vérifier avant que son dossier soit validé.
           </li>
           <li>
-            Soumettez le compte à validation, depuis le bouton « Activer mon
-            compte » du tableau de bord FedaPay. Préparez :
+            Elle soumet le compte à validation depuis son tableau de bord
+            FedaPay. Ce qu’on lui demande de préparer :
             <ul style={inner}>
               <li>
-                à votre nom : votre pièce d’identité en cours de validité, le
-                numéro et une copie scannée ;
+                à son nom : sa pièce d’identité en cours de validité, le numéro
+                et une copie scannée ;
               </li>
-              <li>
-                au nom d’une entreprise : en plus, votre RCCM et votre IFU ;
-              </li>
-              <li>le contrat de prestation que FedaPay vous fait signer.</li>
+              <li>au nom d’une entreprise : en plus, son RCCM et son IFU ;</li>
+              <li>le contrat de prestation que FedaPay lui fait signer.</li>
             </ul>
             Les copies doivent être des scans nets des originaux.
           </li>
           <li>
-            Récupérez vos clés dans le tableau de bord FedaPay, du côté
-            développement. Il y a deux jeux : test et live. Le live ne
-            fonctionne qu’une fois le compte validé.
+            Elle nous transmet ses trois clés, du côté développement de son
+            tableau de bord FedaPay. Les clés live ne sortent qu’une fois le
+            compte validé.
           </li>
           <li>
-            Collez-les ci-dessous, déclarez l’adresse de webhook, puis lancez
-            la vérification.
+            On les enregistre ci-dessous, on déclare l’adresse de webhook dans
+            son compte FedaPay, puis on vérifie. Elle n’a rien à faire ici.
           </li>
         </ol>
-
-        <p style={{ ...muted, marginTop: ".6rem" }}>
-          Vous pouvez tout mettre en place en mode test pendant que FedaPay
-          examine votre dossier, et basculer en live le jour de la validation.
-          D’ici là, vos clientes continuent de verser leur acompte par dépôt et
-          capture de paiement.
-        </p>
       </details>
 
       {account ? (
@@ -103,9 +97,9 @@ export function PaymentGatewayForm({
         >
           {account.enabled
             ? account.mode === "LIVE"
-              ? "Actif : vos clientes règlent leur acompte en ligne."
+              ? "Actif : ses clientes règlent leur acompte en ligne."
               : "Actif en mode test : aucun argent réel n'est encaissé."
-            : "Inactif : les acomptes passent par dépôt et envoi de reçu."}
+            : "Inactif : ses acomptes passent par dépôt et envoi de reçu."}
         </p>
       ) : null}
 
@@ -116,6 +110,7 @@ export function PaymentGatewayForm({
       ) : null}
 
       <form action={save} style={{ display: "grid", gap: ".7rem" }}>
+        <input type="hidden" name="providerId" value={providerId} />
         <label style={label}>
           Environnement
           <select name="mode" defaultValue={account?.mode ?? "SANDBOX"} className="select">
@@ -163,13 +158,14 @@ export function PaymentGatewayForm({
 
       <div>
         <p style={{ ...muted, marginBottom: ".3rem" }}>
-          Dans FedaPay, déclarez cette adresse comme webhook. Sans elle, un
+          À déclarer comme webhook dans son compte FedaPay. Sans elle, un
           paiement réussi ne confirmerait pas la réservation.
         </p>
         <code style={code}>{webhookUrl}</code>
       </div>
 
       <form action={test} style={{ display: "grid", gap: ".6rem" }}>
+        <input type="hidden" name="providerId" value={providerId} />
         <button type="submit" className="btn btn-primary" disabled={testing || !account}>
           {testing ? "Vérification…" : "Vérifier et activer"}
         </button>
@@ -177,7 +173,8 @@ export function PaymentGatewayForm({
       </form>
 
       {account?.enabled ? (
-        <form action={async () => { await disableGatewayAction(); }}>
+        <form action={adminDisableGatewayAction}>
+          <input type="hidden" name="providerId" value={providerId} />
           <button type="submit" className="btn btn-ghost">
             Désactiver le paiement en ligne
           </button>
