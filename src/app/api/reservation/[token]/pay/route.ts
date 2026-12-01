@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { appUrl } from "@/lib/env";
+import { siteHostUrl } from "@/lib/providers/site-url";
 import { clientIp, LIMITS, rateLimit } from "@/lib/rate-limit";
 import { loadGatewayAccount } from "@/lib/payments/gateway";
 import { createCheckout, FedaPayError } from "@/lib/payments/fedapay";
@@ -49,7 +49,18 @@ export async function POST(
       customerEmail: true,
       customerPhone: true,
       expiresAt: true,
-      provider: { select: { businessName: true } },
+      // Enough to know which host her site answers on, so the gateway sends
+      // the customer back where she came from.
+      provider: {
+        select: {
+          businessName: true,
+          slug: true,
+          status: true,
+          customDomain: true,
+          plan: true,
+          extraModules: true,
+        },
+      },
       service: { select: { name: true } },
     },
   });
@@ -96,7 +107,7 @@ export async function POST(
       amount: appointment.depositAmount,
       currency: appointment.currency,
       description: `Acompte ${appointment.reference}, ${appointment.service.name}`,
-      callbackUrl: appUrl(`/reservation/${token}?paiement=retour`),
+      callbackUrl: siteHostUrl(appointment.provider, `/reservation/${token}?paiement=retour`),
       customer: {
         firstname,
         lastname: rest.join(" ") || firstname,

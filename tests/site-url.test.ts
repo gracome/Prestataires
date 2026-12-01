@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { customSiteHost, siteUrl, type SiteHost } from "@/lib/providers/site-url";
+import {
+  customSiteHost,
+  siteHostUrl,
+  siteUrl,
+  type SiteHost,
+} from "@/lib/providers/site-url";
 
 /**
  * Where a provider's site lives.
@@ -70,5 +75,42 @@ describe("siteUrl", () => {
 
   it("accepts a path without its leading slash", () => {
     expect(siteUrl(BASE, "devis")).toBe("https://chez-ama.com/devis");
+  });
+});
+
+/**
+ * A booking's own page answers at the same path on every host, because it
+ * belongs to a customer and not to a site. Only the host may change, and the
+ * slug must never be pushed in front of it.
+ */
+describe("siteHostUrl", () => {
+  const plain: SiteHost = { ...BASE, customDomain: null, extraModules: [] };
+
+  it("keeps the path and moves only the host", () => {
+    expect(siteHostUrl(BASE, "/reservation/abc")).toBe(
+      "https://chez-ama.com/reservation/abc",
+    );
+    expect(siteHostUrl(plain, "/reservation/abc")).toBe(
+      "http://localhost:3000/reservation/abc",
+    );
+  });
+
+  it("never inserts the slug", () => {
+    expect(siteHostUrl(plain, "/reservation/abc")).not.toContain("chez-ama");
+  });
+
+  it("carries the query string through", () => {
+    expect(siteHostUrl(BASE, "/reservation/abc?paiement=retour")).toBe(
+      "https://chez-ama.com/reservation/abc?paiement=retour",
+    );
+  });
+
+  it("falls back on the same three conditions", () => {
+    expect(siteHostUrl({ ...BASE, extraModules: [] }, "/reservation/abc")).toBe(
+      "http://localhost:3000/reservation/abc",
+    );
+    expect(siteHostUrl({ ...BASE, status: "DRAFT" }, "/reservation/abc")).toBe(
+      "http://localhost:3000/reservation/abc",
+    );
   });
 });

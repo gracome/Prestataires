@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { siteBasePath } from "@/lib/providers/site-base";
+import { siteHref } from "@/lib/providers/site-href";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -55,6 +57,9 @@ export default async function CustomerBookingPage({
   if (!booking) notFound();
 
   const { provider, service } = booking;
+  // This page is held on the platform path, but it answers on her domain too,
+  // so the way back has to be written for the host it is read on.
+  const base = await siteBasePath(provider);
   const tz = provider.timezone;
   const now = new Date();
   const fonts = googleFontsHref(provider.theme);
@@ -73,7 +78,7 @@ export default async function CustomerBookingPage({
 
       <div className="container-narrow" style={{ paddingBlock: "2rem 3rem" }}>
         <Link
-          href={`/${provider.slug}`}
+          href={siteHref(base)}
           style={{
             display: "inline-block",
             marginBottom: "1.5rem",
@@ -278,7 +283,7 @@ export default async function CustomerBookingPage({
                 : "L'acompte n'a pas pu être validé."}{" "}
               Le créneau a été remis à disposition.
             </p>
-            <Link href={`/${provider.slug}/reservation`} className="btn btn-primary" style={smallButton}>
+            <Link href={siteHref(base, "/reservation")} className="btn btn-primary" style={smallButton}>
               Réserver un nouveau créneau
             </Link>
           </section>
@@ -291,7 +296,7 @@ export default async function CustomerBookingPage({
               Le délai de confirmation a été dépassé et le créneau est de nouveau
               disponible pour d&apos;autres clientes.
             </p>
-            <Link href={`/${provider.slug}/reservation`} className="btn btn-primary" style={smallButton}>
+            <Link href={siteHref(base, "/reservation")} className="btn btn-primary" style={smallButton}>
               Réserver un nouveau créneau
             </Link>
           </section>

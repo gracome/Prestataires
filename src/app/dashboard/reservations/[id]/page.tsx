@@ -13,7 +13,7 @@ import { RESCHEDULED_BY_CUSTOMER } from "@/lib/booking/reservation";
 import { statusLabelFr } from "@/lib/booking/state-machine";
 import { PageHeader, Section, StatusPill, Callout } from "@/components/dashboard/ui";
 import { AppointmentActions } from "@/components/dashboard/AppointmentActions";
-import { appUrl } from "@/lib/env";
+import { siteHostUrl } from "@/lib/providers/site-url";
 
 export const dynamic = "force-dynamic";
 
@@ -230,7 +230,7 @@ export default async function AppointmentDetailPage({
             status={appointment.status}
             hasCurrentProof={Boolean(currentProof)}
             providerNote={appointment.providerNote ?? ""}
-            customerLink={appUrl(`/reservation/${appointment.accessToken}`)}
+            customerLink={siteHostUrl(provider, `/reservation/${appointment.accessToken}`)}
           />
         </Section>
 

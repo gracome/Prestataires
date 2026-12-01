@@ -56,6 +56,23 @@ export function customSiteHost(provider: SiteHost): string | null {
  * <token>, which the middleware holds back on the platform host because it
  * belongs to no single provider, so those links go on using appUrl.
  */
+/**
+ * An absolute URL on the host her site is served from, path unchanged.
+ *
+ * For the handful of pages that answer at the same path on every host rather
+ * than under a slug: a booking's own page at /reservation/{token}, which the
+ * middleware holds back because it belongs to a customer and not to a site.
+ * Those pages still answer on her domain, so a client who booked on
+ * mon-salon.com should not be handed a link back to ours.
+ */
+export function siteHostUrl(provider: SiteHost, path: string): string {
+  const host = customSiteHost(provider);
+  const tail = path.startsWith("/") ? path : `/${path}`;
+
+  if (!host) return appUrl(tail);
+  return `https://${host}${tail}`;
+}
+
 export function siteUrl(provider: SiteHost, path = ""): string {
   const tail = !path || path === "/" ? "" : path.startsWith("/") ? path : `/${path}`;
   const host = customSiteHost(provider);

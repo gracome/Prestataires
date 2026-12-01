@@ -7,7 +7,7 @@ import type {
 } from "@prisma/client";
 import { appUrl } from "@/lib/env";
 import { formatMoney } from "@/lib/money";
-import { siteUrl } from "@/lib/providers/site-url";
+import { siteUrl, siteHostUrl } from "@/lib/providers/site-url";
 import {
   formatDurationFr,
   formatLocalTime,
@@ -91,8 +91,16 @@ function appointmentFacts(ctx: AppointmentContext): Array<[string, string]> {
   return rows;
 }
 
-function customerLink(appointment: Appointment): string {
-  return appUrl(`/reservation/${appointment.accessToken}`);
+/**
+ * The page of one booking, on the host the customer booked from.
+ *
+ * It answers at the same path everywhere, so only the host changes. A client
+ * who reserved on mon-salon.com was being handed a link back to the
+ * platform, which told her, in the one message she keeps, that the salon she
+ * chose runs on somebody else's address.
+ */
+function customerLink(ctx: AppointmentContext): string {
+  return siteHostUrl(ctx.provider, `/reservation/${ctx.appointment.accessToken}`);
 }
 
 function providerLink(appointment: Appointment): string {
@@ -427,7 +435,7 @@ export function customerAwaitingPayment(
   blocks.push({
     kind: "button",
     label: "Envoyer ma preuve de paiement",
-    url: customerLink(appointment),
+    url: customerLink(ctx),
   });
 
   const rendered = renderEmail({
@@ -474,7 +482,7 @@ export function customerConfirmed(ctx: AppointmentContext): RenderedEmail {
   blocks.push({
     kind: "button",
     label: "Voir ma réservation",
-    url: customerLink(appointment),
+    url: customerLink(ctx),
   });
 
   const rendered = renderEmail({
@@ -612,7 +620,7 @@ export function customerRescheduled(ctx: AppointmentContext): RenderedEmail {
     {
       kind: "button",
       label: "Voir ma réservation",
-      url: customerLink(appointment),
+      url: customerLink(ctx),
     },
   );
 
@@ -653,7 +661,7 @@ export function customerReminder(ctx: AppointmentContext): RenderedEmail {
   blocks.push({
     kind: "button",
     label: "Voir ma réservation",
-    url: customerLink(appointment),
+    url: customerLink(ctx),
   });
 
   const rendered = renderEmail({
@@ -691,7 +699,7 @@ export function customerReviewRequest(ctx: AppointmentContext): RenderedEmail {
       {
         kind: "button",
         label: "Donner mon avis",
-        url: `${customerLink(appointment)}#avis`,
+        url: `${customerLink(ctx)}#avis`,
       },
     ],
   });
