@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
-import { requireProviderApi } from "@/lib/auth/guard";
+import { requireOwnerApi, requireProviderApi } from "@/lib/auth/guard";
 import { uniqueSlug } from "@/lib/ids";
 import {
   faqItemSchema,
@@ -266,7 +266,7 @@ export async function savePaymentInstructionAction(
   _previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  const { provider } = await requireProviderApi();
+  const { provider } = await requireOwnerApi();
 
   const parsed = paymentInstructionSchema.safeParse({
     paymentMethod: read(formData, "paymentMethod"),
@@ -319,7 +319,7 @@ export async function savePaymentInstructionAction(
 export async function deletePaymentInstructionAction(
   instructionId: string,
 ): Promise<ActionState> {
-  const { provider } = await requireProviderApi();
+  const { provider } = await requireOwnerApi();
 
   const deleted = await prisma.paymentInstruction.deleteMany({
     where: { id: instructionId, providerId: provider.id },
@@ -342,7 +342,7 @@ export async function saveFaqItemAction(
   _previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  const { provider } = await requireProviderApi();
+  const { provider } = await requireOwnerApi();
 
   const parsed = faqItemSchema.safeParse({
     question: read(formData, "question"),
@@ -376,7 +376,7 @@ export async function saveFaqItemAction(
 }
 
 export async function deleteFaqItemAction(itemId: string): Promise<ActionState> {
-  const { provider } = await requireProviderApi();
+  const { provider } = await requireOwnerApi();
 
   const deleted = await prisma.faqItem.deleteMany({
     where: { id: itemId, providerId: provider.id },
@@ -605,7 +605,7 @@ export async function saveHighlightAction(
   _previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  const { provider } = await requireProviderApi();
+  const { provider } = await requireOwnerApi();
 
   const parsed = providerHighlightSchema.safeParse({
     kind: read(formData, "kind") || "COMMITMENT",
@@ -651,7 +651,7 @@ export async function saveHighlightAction(
 export async function deleteHighlightAction(
   highlightId: string,
 ): Promise<ActionState> {
-  const { provider } = await requireProviderApi();
+  const { provider } = await requireOwnerApi();
 
   const deleted = await prisma.providerHighlight.deleteMany({
     where: { id: highlightId, providerId: provider.id },

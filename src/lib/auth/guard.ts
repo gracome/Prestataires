@@ -133,6 +133,23 @@ export async function requireProviderApi(
 }
 
 /**
+ * For the actions only the account holder may run: payment details, the
+ * site's content and look, booking rules, publication, integrations.
+ *
+ * Checks the role alone, never the plan, so tightening a call site from
+ * `requireProviderApi()` to this can lock an employee out but never a paying
+ * owner. Without it an employee could, for instance, replace the Mobile Money
+ * number customers send their deposit to.
+ */
+export async function requireOwnerApi(): Promise<ProviderContext> {
+  const context = await requireProviderApi();
+  if (context.user.role !== "PROVIDER") {
+    throw new AuthorizationError("Cette partie est réservée à la responsable");
+  }
+  return context;
+}
+
+/**
  * Guard for a record that belongs to a provider. Comparing ids here rather
  * than filtering in each query keeps the check impossible to forget.
  */

@@ -2,7 +2,7 @@ import { describe, expect, it, beforeEach } from "vitest";
 import { decryptSecret, encryptSecret, randomToken, sha256, constantTimeEquals } from "@/lib/crypto";
 import { hashPassword, verifyPassword, checkPasswordStrength } from "@/lib/auth/password";
 import { rateLimit, resetRateLimits, clientIp } from "@/lib/rate-limit";
-import { sniffMimeType } from "@/lib/storage";
+import { isSafeStorageKey, sniffMimeType } from "@/lib/storage";
 import { slugify, uniqueSlug, bookingReference } from "@/lib/ids";
 
 describe("token encryption", () => {
@@ -105,6 +105,34 @@ describe("rate limiting", () => {
     ).toBe("203.0.113.7");
     expect(clientIp(new Headers({ "x-real-ip": "203.0.113.9" }))).toBe("203.0.113.9");
     expect(clientIp(new Headers())).toBe("unknown");
+  });
+
+  it("prefers the address the platform wrote over one the client could forge", () => {
+    expect(
+      clientIp(
+        new Headers({
+          "x-forwarded-for": "6.6.6.6, 203.0.113.7",
+          "x-real-ip": "203.0.113.7",
+        }),
+      ),
+    ).toBe("203.0.113.7");
+  });
+});
+
+describe("storage keys read back from a URL", () => {
+  it("accepts the keys the storage writes", () => {
+    expect(isSafeStorageKey("media/cm1abc_DEF-2/0b6e-4f1a.webp")).toBe(true);
+    expect(isSafeStorageKey("proofs/cm1abc/uuid.pdf")).toBe(true);
+  });
+
+  it("refuses anything that could climb out of its folder", () => {
+    expect(isSafeStorageKey("media/../proofs/p/x.pdf")).toBe(false);
+    expect(isSafeStorageKey("media/..")).toBe(false);
+    expect(isSafeStorageKey("media/a\\..\\proofs")).toBe(false);
+    expect(isSafeStorageKey("/etc/passwd")).toBe(false);
+    expect(isSafeStorageKey("media//x.png")).toBe(false);
+    expect(isSafeStorageKey("media/.env")).toBe(false);
+    expect(isSafeStorageKey("")).toBe(false);
   });
 });
 

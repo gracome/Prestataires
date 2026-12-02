@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { requireProviderApi, assertFeature } from "@/lib/auth/guard";
+import { requireOwnerApi, requireProviderApi, assertFeature } from "@/lib/auth/guard";
 import { hashPassword, verifyPassword, checkPasswordStrength } from "@/lib/auth/password";
 import { revokeAllSessions } from "@/lib/auth/session";
 import { MAX_ACCOUNTS_PER_PROVIDER } from "@/lib/auth/permissions";
@@ -69,7 +69,7 @@ export async function saveProfileAction(
   _previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  const { provider } = await requireProviderApi();
+  const { provider } = await requireOwnerApi();
 
   const parsed = providerProfileSchema.safeParse({
     businessName: read(formData, "businessName"),
@@ -182,7 +182,7 @@ export async function saveThemeAction(
   _previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  const { provider } = await requireProviderApi();
+  const { provider } = await requireOwnerApi();
 
   const parsed = themeSchema.safeParse({
     primaryColor: read(formData, "primaryColor"),
@@ -227,7 +227,7 @@ export async function saveAdminThemeAction(
   _previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  const { provider } = await requireProviderApi();
+  const { provider } = await requireOwnerApi();
 
   const preset = read(formData, "adminPreset") || "neutral";
 
@@ -279,7 +279,7 @@ export async function saveSiteSettingsAction(
   _previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  const { provider } = await requireProviderApi();
+  const { provider } = await requireOwnerApi();
 
   const parsed = siteSettingsSchema.safeParse({
     showAbout: formData.get("showAbout"),
@@ -362,7 +362,7 @@ export async function saveBookingSettingsAction(
   _previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  const { provider } = await requireProviderApi();
+  const { provider } = await requireOwnerApi();
 
   const parsed = bookingSettingsSchema.safeParse({
     bookingEnabled: formData.get("bookingEnabled"),
@@ -409,9 +409,29 @@ export async function saveBookingSettingsAction(
 export async function setProviderStatusAction(
   status: "ACTIVE" | "DRAFT",
 ): Promise<ActionState> {
-  const { provider } = await requireProviderApi();
+  const { provider } = await requireOwnerApi();
 
-  await prisma.provider.update({ where: { id: provider.id }, data: { status } });
+  // The argument arrives from the browser: the type above is a wish, not a
+  // check. Only these two states are hers to choose.
+  if (status !== "ACTIVE" && status !== "DRAFT") {
+    return { status: "error", message: "Statut invalide." };
+  }
+
+  // A suspension is the platform's decision (unpaid subscription, abuse), so
+  // it is lifted by paying or by the administration, never from this button.
+  // The condition sits in the write itself, so a suspension that lands
+  // between the read and the write still wins.
+  const { count } = await prisma.provider.updateMany({
+    where: { id: provider.id, status: { not: "SUSPENDED" } },
+    data: { status },
+  });
+  if (count === 0) {
+    return {
+      status: "error",
+      message:
+        "Votre compte est suspendu. Réglez votre abonnement ou contactez l'administration pour le réactiver.",
+    };
+  }
 
   refreshSite(provider.slug);
   return {
@@ -490,14 +510,14 @@ export async function changePasswordAction(
 // ---------------------------------------------------------------------------
 
 export async function disconnectGoogleAction(): Promise<ActionState> {
-  const { provider } = await requireProviderApi();
+  const { provider } = await requireOwnerApi();
   await disconnect(provider.id);
   revalidatePath("/dashboard/parametres");
   return { status: "success", message: "Google Calendar déconnecté." };
 }
 
 export async function syncGoogleAction(): Promise<ActionState> {
-  const { provider } = await requireProviderApi();
+  const { provider } = await requireOwnerApi();
   const result = await syncBusyPeriods(provider.id);
 
   revalidatePath("/dashboard/parametres");

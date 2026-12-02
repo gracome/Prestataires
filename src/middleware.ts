@@ -40,6 +40,7 @@ type CacheEntry = { slug: string | null; expiresAt: number };
 const cache = new Map<string, CacheEntry>();
 const TTL_MS = 5 * 60_000;
 const NEGATIVE_TTL_MS = 60_000;
+const MAX_CACHE_ENTRIES = 1_000;
 
 export const config = {
   // Static assets and image optimisation never need a rewrite.
@@ -82,6 +83,10 @@ async function resolveSlug(host: string, origin: string): Promise<string | null>
   const now = Date.now();
   const cached = cache.get(host);
   if (cached && cached.expiresAt > now) return cached.slug;
+
+  // The key is the Host header, which the client writes. Bounded, so a
+  // stream of invented hosts cannot grow this map until the instance dies.
+  if (cache.size >= MAX_CACHE_ENTRIES) cache.clear();
 
   try {
     const response = await fetch(

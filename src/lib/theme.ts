@@ -52,7 +52,13 @@ export const LAYOUT_VARIANTS = [
 ] as const;
 
 function fontStack(name: string, fallback: string): string {
-  return FONT_STACKS[name] ?? `"${name}", ${fallback}`;
+  const known = FONT_STACKS[name];
+  if (known) return known;
+  // The name lands inside a style attribute. Anything beyond letters, digits,
+  // spaces and dashes is dropped, so a value saved before validation was
+  // tightened still cannot close the quote and add declarations of its own.
+  const safe = name.replace(/[^A-Za-z0-9 _-]/g, "").trim();
+  return safe ? `"${safe}", ${fallback}` : fallback;
 }
 
 export type ThemeLike = Pick<

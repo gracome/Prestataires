@@ -6,6 +6,7 @@ import {
   dispatchInBackground,
   notifyAppointment,
 } from "@/lib/notifications/dispatch";
+import { clientIp, LIMITS, rateLimit } from "@/lib/rate-limit";
 import { deleteAppointmentEvent } from "@/lib/google/calendar";
 
 /**
@@ -21,6 +22,20 @@ export async function POST(
   request: Request,
   context: { params: Promise<{ token: string }> },
 ) {
+  // The token is unguessable, but each call reads a booking and may write one
+  // and send mail: metered like the other customer routes.
+  const limit = rateLimit(
+    `cancel:${clientIp(request.headers)}`,
+    LIMITS.customerChange.limit,
+    LIMITS.customerChange.windowSeconds,
+  );
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: "Trop de tentatives. Réessayez dans un moment." },
+      { status: 429, headers: { "retry-after": String(limit.retryAfterSeconds) } },
+    );
+  }
+
   const { token } = await context.params;
 
   const booking = await getBookingByToken(token);

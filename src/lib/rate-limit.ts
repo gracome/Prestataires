@@ -70,17 +70,25 @@ export function resetRateLimits(): void {
 }
 
 /**
- * Best-effort client address. Trusts the proxy headers a platform sets, and
- * falls back to a constant so the limiter still groups anonymous traffic.
+ * Best-effort client address, falling back to a constant so the limiter still
+ * groups anonymous traffic.
+ *
+ * The headers the hosting platform writes itself come first: Vercel sets
+ * x-vercel-forwarded-for and x-real-ip from the connection and overwrites
+ * whatever the client sent. x-forwarded-for is the last resort, because on a
+ * host that appends to it rather than replacing it, its first entry is
+ * whatever the client chose to put there, and a limiter keyed on a value the
+ * attacker picks limits nothing.
  */
 export function clientIp(headers: Headers): string {
-  const forwarded = headers.get("x-forwarded-for");
-  if (forwarded) return forwarded.split(",")[0].trim();
+  const first = (value: string | null) => value?.split(",")[0].trim() || null;
   return (
-    headers.get("x-real-ip") ??
-    headers.get("cf-connecting-ip") ??
+    first(headers.get("x-vercel-forwarded-for")) ??
+    first(headers.get("x-real-ip")) ??
+    first(headers.get("cf-connecting-ip")) ??
+    first(headers.get("x-forwarded-for")) ??
     "unknown"
-  );
+  ).slice(0, 64);
 }
 
 export const LIMITS = {
@@ -92,5 +100,7 @@ export const LIMITS = {
   proofUpload: { limit: 10, windowSeconds: 60 * 60 },
   quoteRequest: { limit: 6, windowSeconds: 60 * 60 },
   review: { limit: 6, windowSeconds: 60 * 60 },
+  /** A customer cancelling or moving her own booking from its link. */
+  customerChange: { limit: 20, windowSeconds: 60 * 60 },
   availability: { limit: 240, windowSeconds: 60 * 60 },
 } as const;

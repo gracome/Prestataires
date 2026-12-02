@@ -36,6 +36,32 @@ const localDate = z
   .string()
   .refine(isLocalDate, "Date attendue au format AAAA-MM-JJ.");
 
+/**
+ * A link a provider types in and that is later put in an href, an <img> or an
+ * e-mail. `z.string().url()` alone accepts `javascript:` and `data:`, which
+ * would turn a link field into a way to run script on her customers' screens,
+ * so only web addresses are accepted.
+ */
+const webUrl = (message = "Lien invalide.") =>
+  z
+    .string()
+    .trim()
+    .max(2000, message)
+    .url(message)
+    .refine((value) => /^https?:\/\//i.test(value), message);
+
+/**
+ * A font family name. It ends up inside a CSS declaration, so quotes,
+ * semicolons and parentheses are refused: they are what would let a value
+ * break out of the font list and add declarations of its own.
+ */
+const fontName = z
+  .string()
+  .trim()
+  .min(2)
+  .max(60)
+  .regex(/^[A-Za-z0-9 _-]+$/, "Nom de police invalide.");
+
 const hexColor = z
   .string()
   .regex(/^#[0-9a-fA-F]{6}$/, "Couleur attendue au format #RRGGBB.");
@@ -196,7 +222,7 @@ export const serviceSchema = z
     depositType: z.enum(["NONE", "FIXED", "PERCENTAGE"]).default("NONE"),
     depositValue: z.coerce.number().int().min(0).default(0),
     active: checkbox.default(true),
-    imageUrl: z.string().url().optional().or(z.literal("")),
+    imageUrl: webUrl().optional().or(z.literal("")),
     // Showcase fields. They carry the prestation page, which is what lets a
     // customer who does not know the trade name understand what she is booking.
     shortDescription: z.string().trim().max(200).optional(),
@@ -362,11 +388,11 @@ export const providerProfileSchema = z.object({
   addressLine: z.string().trim().max(200).optional(),
   city: z.string().trim().max(100).optional(),
   country: z.string().trim().max(100).optional(),
-  mapsUrl: z.string().url("Lien de carte invalide.").optional().or(z.literal("")),
+  mapsUrl: webUrl("Lien de carte invalide.").optional().or(z.literal("")),
   timezone: z.string().trim().min(3).max(64),
   currency: z.string().trim().length(3, "Code devise sur 3 lettres."),
-  logoUrl: z.string().url().optional().or(z.literal("")),
-  coverImageUrl: z.string().url().optional().or(z.literal("")),
+  logoUrl: webUrl().optional().or(z.literal("")),
+  coverImageUrl: webUrl().optional().or(z.literal("")),
 });
 
 export const themeSchema = z.object({
@@ -377,8 +403,8 @@ export const themeSchema = z.object({
   surfaceColor: hexColor,
   textColor: hexColor,
   mutedTextColor: hexColor,
-  headingFont: z.string().trim().min(2).max(60),
-  bodyFont: z.string().trim().min(2).max(60),
+  headingFont: fontName,
+  bodyFont: fontName,
   buttonRadius: z.enum(["none", "small", "medium", "full"]),
   layoutVariant: z.enum(["classic", "editorial", "minimal"]),
 });
@@ -398,7 +424,7 @@ export const adminThemeSchema = z.object({
   adminMuted: hexColor,
   adminBorder: hexColor,
   adminAccent: hexColor,
-  adminFont: z.string().trim().min(2).max(60),
+  adminFont: fontName,
   adminRadius: z.enum(["none", "small", "medium", "large"]),
 });
 
@@ -422,12 +448,12 @@ export const siteSettingsSchema = z.object({
   aboutBody: z.string().trim().max(4000).optional(),
   aboutQuote: z.string().trim().max(400).optional(),
   aboutSignature: z.string().trim().max(140).optional(),
-  aboutPortraitUrl: z.string().url().optional().or(z.literal("")),
+  aboutPortraitUrl: webUrl().optional().or(z.literal("")),
   servicesIntro: z.string().trim().max(600).optional(),
   realisationsIntro: z.string().trim().max(600).optional(),
   seoTitle: z.string().trim().max(70).optional(),
   seoDescription: z.string().trim().max(180).optional(),
-  ogImageUrl: z.string().url().optional().or(z.literal("")),
+  ogImageUrl: webUrl().optional().or(z.literal("")),
 });
 
 export const faqItemSchema = z.object({
@@ -452,7 +478,7 @@ export const serviceStepSchema = z.object({
     .union([z.coerce.number().int().min(1).max(600), z.literal("")])
     .optional()
     .transform((v) => (typeof v === "number" ? v : undefined)),
-  imageUrl: z.string().url("Lien d'image invalide.").optional().or(z.literal("")),
+  imageUrl: webUrl("Lien d'image invalide.").optional().or(z.literal("")),
 });
 
 // --- Guided quote estimator (section 18) -----------------------------------

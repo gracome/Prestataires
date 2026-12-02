@@ -14,8 +14,32 @@ import type { ActionState } from "@/lib/validation";
  * silence the other.
  */
 
+/**
+ * The server later POSTs to this address, so it must be a browser push
+ * service and nothing else: https, on a public host name. Without the check a
+ * hand-made call could point it at an internal address (cloud metadata,
+ * a database console) and have the server knock on that door for it.
+ */
+function isPushServiceUrl(value: string): boolean {
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return false;
+  }
+  if (url.protocol !== "https:" || url.username || url.password) return false;
+  if (url.port && url.port !== "443") return false;
+  const host = url.hostname.toLowerCase();
+  // IP literals (v4 or v6) and local names are never a push service.
+  if (/^[\d.]+$/.test(host) || host.includes(":") || host.startsWith("[")) return false;
+  if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || host.endsWith(".internal")) {
+    return false;
+  }
+  return host.includes(".");
+}
+
 const subscriptionSchema = z.object({
-  endpoint: z.string().url().max(2000),
+  endpoint: z.string().url().max(2000).refine(isPushServiceUrl),
   p256dh: z.string().min(1).max(500),
   auth: z.string().min(1).max(500),
   userAgent: z.string().max(400).optional(),

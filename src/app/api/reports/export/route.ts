@@ -141,9 +141,10 @@ function toCsv(rows: string[][]): string {
 }
 
 function escapeCell(value: string): string {
-  // A leading =, +, - or @ would be read as a formula by a spreadsheet, so it
-  // is neutralised before the value is quoted.
-  const guarded = /^[=+\-@]/.test(value) ? `'${value}` : value;
+  // A leading =, +, - or @ would be read as a formula by a spreadsheet, and so
+  // would one hidden behind a tab or carriage return, so it is neutralised
+  // before the value is quoted. Customer names are typed by the public.
+  const guarded = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
 
   if (/[";\r\n]/.test(guarded)) {
     return `"${guarded.replace(/"/g, '""')}"`;

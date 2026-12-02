@@ -5,7 +5,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { requireProviderApi } from "@/lib/auth/guard";
 import { toMinorUnits } from "@/lib/money";
-import { localDateTimeToUtc, type LocalDate } from "@/lib/time";
+import { localDateTimeToUtc, toLocalDate, type LocalDate } from "@/lib/time";
 import { parseAmountInput } from "@/lib/till/amount";
 import type { ActionState } from "@/lib/validation";
 
@@ -99,11 +99,18 @@ export async function deleteSaleAction(
   _state: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  const { provider } = await requireProviderApi("till");
+  const { provider, user } = await requireProviderApi("till");
 
   const sale = await prisma.sale.findUnique({
     where: { id: String(formData.get("saleId") ?? "") },
-    select: { id: true, providerId: true },
+    select: {
+      id: true,
+      providerId: true,
+      occurredAt: true,
+      label: true,
+      amount: true,
+      recordedById: true,
+    },
   });
 
   // Checking the owner here rather than filtering in the delete: a wrong id
@@ -112,7 +119,38 @@ export async function deleteSaleAction(
     return { status: "error", message: "Ligne introuvable." };
   }
 
+  // An employee works on the day in front of her: she can correct a line she
+  // has just typed wrong, not erase last week's takings. Older lines are the
+  // owner's to remove.
+  if (
+    user.role !== "PROVIDER" &&
+    toLocalDate(sale.occurredAt, provider.timezone) !==
+      toLocalDate(new Date(), provider.timezone)
+  ) {
+    return {
+      status: "error",
+      message: "Seule la responsable peut supprimer une ligne d'un autre jour.",
+    };
+  }
+
   await prisma.sale.delete({ where: { id: sale.id } });
+
+  // A deleted line leaves no trace in the till, so it leaves one here.
+  await prisma.auditLog.create({
+    data: {
+      providerId: provider.id,
+      userId: user.id,
+      action: "till.sale.deleted",
+      entityType: "Sale",
+      entityId: sale.id,
+      metadata: {
+        label: sale.label,
+        amount: sale.amount,
+        occurredAt: sale.occurredAt.toISOString(),
+        recordedById: sale.recordedById,
+      },
+    },
+  });
 
   revalidatePath("/dashboard/caisse");
   revalidatePath("/dashboard");

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getFile, StorageError } from "@/lib/storage";
+import { getFile, isSafeStorageKey, StorageError } from "@/lib/storage";
 
 /**
  * GET /api/media/{key}
@@ -22,7 +22,9 @@ export async function GET(
   const { key } = await context.params;
   const storageKey = key.join("/");
 
-  if (!storageKey.startsWith("media/")) {
+  // The shape check comes first: a segment like "..%2Fproofs" arrives decoded
+  // as "../proofs" and would otherwise pass the prefix test below.
+  if (!isSafeStorageKey(storageKey) || !storageKey.startsWith("media/")) {
     return new NextResponse("Introuvable", { status: 404 });
   }
 

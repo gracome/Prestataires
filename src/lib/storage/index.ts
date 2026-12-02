@@ -121,11 +121,34 @@ export async function putFile(
 export async function getFile(
   key: string,
 ): Promise<{ bytes: Buffer; mimeType: string }> {
+  assertSafeKey(key);
   return driver().get(key);
 }
 
 export async function deleteFile(key: string): Promise<void> {
+  assertSafeKey(key);
   await driver().delete(key);
+}
+
+/**
+ * Whether a storage key is a plain path of simple segments.
+ *
+ * Every key this module writes is `prefix/uuid.ext` made of letters, digits,
+ * dashes, underscores and one dot. A key read back from a URL is checked
+ * against that shape, so "media/..%2Fproofs/…" cannot climb out of the public
+ * folder into the private proofs, whichever driver is behind it.
+ */
+export function isSafeStorageKey(key: string): boolean {
+  if (!key || key.length > 512) return false;
+  return key
+    .split("/")
+    .every((part) => /^[A-Za-z0-9_-][A-Za-z0-9._-]*$/.test(part) && !part.includes(".."));
+}
+
+function assertSafeKey(key: string): void {
+  if (!isSafeStorageKey(key)) {
+    throw new StorageError("Fichier introuvable.", "NOT_FOUND");
+  }
 }
 
 function normalisePrefix(prefix: string): string {

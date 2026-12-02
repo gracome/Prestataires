@@ -62,13 +62,6 @@ export async function login(
     return { status: "error", message: GENERIC_ERROR };
   }
 
-  if (!user.active) {
-    return {
-      status: "error",
-      message: "Ce compte est désactivé. Contactez l'administrateur.",
-    };
-  }
-
   if (user.lockedUntil && user.lockedUntil > new Date()) {
     return {
       status: "error",
@@ -97,6 +90,15 @@ export async function login(
       },
     });
     return { status: "error", message: GENERIC_ERROR };
+  }
+
+  // Said only to someone who has just proved the password: before that, the
+  // message would tell a stranger the address belongs to a real account.
+  if (!user.active) {
+    return {
+      status: "error",
+      message: "Ce compte est désactivé. Contactez l'administrateur.",
+    };
   }
 
   await prisma.user.update({
@@ -139,7 +141,16 @@ function safeRedirect(target: string, role: UserRole = "PROVIDER"): string {
   // neither can default to the dashboard home.
   const home = homeFor(role);
 
-  if (!target.startsWith("/") || target.startsWith("//")) return home;
+  // Browsers read "/\evil.com" like "//evil.com", and strip tabs and newlines
+  // inside a URL, so "/\t/evil.com" ends up there too. Backslashes and control
+  // characters are therefore refused along with the plain "//" form.
+  if (
+    !target.startsWith("/") ||
+    target.startsWith("//") ||
+    /[\\\u0000-\u001f\u007f]/.test(target)
+  ) {
+    return home;
+  }
   if (target === "/dashboard" && home !== "/dashboard") return home;
   return target;
 }
